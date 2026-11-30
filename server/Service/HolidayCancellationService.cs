@@ -60,7 +60,7 @@ public class HolidayCancellationService(HolidayDb db, HolidayService holidayServ
         if (updated == 0)
             throw new BadRequestException(StatusChangedError);
 
-        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Cancelled, HoursReturned: true,
+        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Withdrawn, HoursReturned: true, // #24 CHANGED
             request.Hours);
     }
 
