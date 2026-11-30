@@ -12,6 +12,8 @@ import { CreateRuleSetPage} from "@/pages/CreateRuleSetPage";
 import {RequestHolidayPage} from "@/pages/RequestHolidayPage.tsx";
 import {PendingRequestsPage} from "@/pages/PendingRequestPage.tsx";
 import { ActivityLogPage } from "@/pages/ActivityLogPage";
+import {MyRequestsPage} from "@/pages/MyRequestPage.tsx";
+import {CancellationRequestsPage} from "@/pages/CancellationRequestPage.tsx";
 import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
 
 export function App() {
@@ -26,7 +28,7 @@ export function App() {
               <Route
                 path="/hjem"
                 element={
-                  <RequireRole>
+                    <RequireRole role={UserRole.User}>
                     <MyBalancePage />
                   </RequireRole>
                 }
@@ -34,8 +36,16 @@ export function App() {
                 <Route
                     path="/ferie/anmod"
                     element={
-                        <RequireRole>
+                        <RequireRole role={UserRole.User}>
                             <RequestHolidayPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/ferie/mine"
+                    element={
+                        <RequireRole role={UserRole.User}>
+                            <MyRequestsPage />
                         </RequireRole>
                     }
                 />
@@ -44,6 +54,14 @@ export function App() {
                     element={
                         <RequireRole role={UserRole.Accountant}>
                             <PendingRequestsPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/ferie/annulleringer"
+                    element={
+                        <RequireRole role={UserRole.Accountant}>
+                            <CancellationRequestsPage />
                         </RequireRole>
                     }
                 />
