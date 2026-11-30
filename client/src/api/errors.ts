@@ -92,3 +92,26 @@ export function ruleSetErrorMessage(e: unknown): string {
   }
   return errorMessage(e);
 }
+
+
+// Closed days
+
+const closedDayDanish: Record<string, string> = {
+  "Name is required.": "Navn er påkrævet",
+  "Name cannot be longer than 200 characters.": "Navnet må højst være 200 tegn",
+  "Type is not a valid closed day type.": "Typen er ikke gyldig",
+  "RecurringUntil can only be set when IsRecurring is true.": "Slutdato kan kun angives, hvis lukkedagen gentages hvert år",
+  "RecurringUntil must be on or after Date.": "Slutdatoen skal ligge på eller efter datoen",
+  "A closed day of this type already exists on this date.": "Der findes allerede en lukkedag af denne type på datoen",
+};
+
+export function closedDayErrorMessage(e: unknown): string {
+  const detail = (e as HttpResponse<unknown, Problem>)?.error?.detail;
+  if (detail) {
+    if (closedDayDanish[detail]) return closedDayDanish[detail];
+    if (/^Closed day with id .* (was )?not found$/.test(detail)) return "Lukkedagen blev ikke fundet";
+    // Unknown backend validation error -> show it
+    if (httpStatus(e) === 400) return detail;
+  }
+  return errorMessage(e);
+}
