@@ -70,6 +70,46 @@ public class ClosedDayService(HolidayDb db) : IClosedDayService
         return ToResponse(closedDay);
     }
     
+    public HashSet<DateOnly> GetClosedDatesBetween(DateOnly start, DateOnly end)
+    {
+        var candidates = db.ClosedDays
+            .Where(cd => !cd.IsDeleted && cd.Date <= end)
+            .ToList();
+
+        var result = new HashSet<DateOnly>();
+
+        foreach (var cd in candidates)
+        {
+            if (!cd.IsRecurring)
+            {
+                if (cd.Date >= start)
+                    result.Add(cd.Date);
+                continue;
+            }
+
+            // Recurring: same month and day every year, from cd.Date until RecurringUntil (inclusive)
+            for (var year = Math.Max(start.Year, cd.Date.Year); year <= end.Year; year++)
+            {
+                if (cd.Date.Month == 2 && cd.Date.Day == 29 && !DateTime.IsLeapYear(year))
+                    continue;
+
+                var occurrence = new DateOnly(year, cd.Date.Month, cd.Date.Day);
+
+                if (occurrence < cd.Date || occurrence < start || occurrence > end)
+                    continue;
+                if (cd.RecurringUntil is not null && occurrence > cd.RecurringUntil)
+                    continue;
+
+                result.Add(occurrence);
+            }
+        }
+
+        return result;
+    }
+    
+    
+    // Helpers
+    
     private ClosedDayResponseDTO ToResponse(ClosedDay entity)
     {
         return new ClosedDayResponseDTO

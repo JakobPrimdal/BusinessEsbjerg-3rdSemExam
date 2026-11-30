@@ -6,7 +6,7 @@ using Service.Exceptions;
 
 namespace Service;
 
-public class HolidayRequestService(HolidayDb db, HolidayService holidayService, TimeProvider clock)
+public class HolidayRequestService(HolidayDb db, HolidayService holidayService, ClosedDayService closedDayService, TimeProvider clock)
 {
     public const string UnknownTypeError = "Ukendt ferietype";
     public const string EndBeforeStartError = "Slutdatoen skal være på eller efter startdatoen";
@@ -163,7 +163,8 @@ public class HolidayRequestService(HolidayDb db, HolidayService holidayService, 
         
         var schedules = SchedulesFor(userId);
         
-        var cost = CalculateCost(dto.StartDate, dto.EndDate, schedules);
+        var closedDates = closedDayService.GetClosedDatesBetween(dto.StartDate, dto.EndDate);
+        var cost = CalculateCost(dto.StartDate, dto.EndDate, schedules, closedDates);
         if (cost.Hours == 0)
             throw new BadRequestException(NoWorkingDaysError);
 
