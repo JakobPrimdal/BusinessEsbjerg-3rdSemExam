@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
-using Infrastructure.Entities; // ADDED
+using Infrastructure.Entities;
+using Infrastructure.Entities.Enums; // ADDED
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
