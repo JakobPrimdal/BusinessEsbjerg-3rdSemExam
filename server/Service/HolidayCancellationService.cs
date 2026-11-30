@@ -64,7 +64,7 @@ public class HolidayCancellationService(HolidayDb db, HolidayService holidayServ
         activityLog.Log(request.UserId, ActivityLogActions.HolidayWithdrawn,
             $"Trak ferieanmodning tilbage: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
 
-        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Withdrawn, HoursReturned: true, // #24 CHANGED
+        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Withdrawn, HoursReturned: true, 
             request.Hours);
     }
     private HolidayCancellationDTO RequestCancellation(HolidayRequest request)
