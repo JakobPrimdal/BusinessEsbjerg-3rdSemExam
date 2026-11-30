@@ -3,10 +3,11 @@ using Infrastructure.Entities;
 using LinqToDB;
 using Service.DTOs;
 using Service.Exceptions;
+using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayService(HolidayDb db, TimeProvider clock)
+public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog)
 {
 
     public const string EarnedType = "earned";     // + holiday earned in a month (the monthly job)
@@ -45,6 +46,10 @@ public class HolidayService(HolidayDb db, TimeProvider clock)
             if (AddMonthlyHoliday(userId, month))
                 added++;
         }
+        if (added > 0)
+           
+            activityLog.Log(null, ActivityLogActions.MonthlyHolidayAdded,
+                $"Ferie for {month:MM.yyyy} tilføjet for {added} medarbejder(e)");
         return added;
     }
 
@@ -333,7 +338,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock)
         return new HolidayBalanceDTO(userId, Open(Weeks1To5), Open(Week6), accountDtos);
     }
 
-    public WorkHour AddWorkHours(CreateWorkHourDTO dto)
+    public WorkHour AddWorkHours(CreateWorkHourDTO dto, string? createdBy = null)
     {
         if (string.IsNullOrWhiteSpace(dto.UserId))
             throw new BadRequestException("UserId is required");
@@ -362,9 +367,16 @@ public class HolidayService(HolidayDb db, TimeProvider clock)
             CreatedAt = clock.GetUtcNow().UtcDateTime
         };
         db.Insert(row);
+       
+        activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded,
+            $"Arbejdstid for {UsernameOf(dto.UserId)} fra {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(row):0.##} timer/uge");
+
         return row;
     }
+    public string UsernameOf(string userId)
+        => db.Users.Where(u => u.UserId == userId).Select(u => u.Username).FirstOrDefault() ?? userId;
 
+    
     public static decimal CalculateWeeks1To5Hours(decimal weeklyHours, decimal daysPerMonth)
         => Math.Round(daysPerMonth * weeklyHours / 5m, HourDecimals, MidpointRounding.AwayFromZero);
 

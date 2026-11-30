@@ -14,6 +14,10 @@ const ACTION_LABELS: Record<string, string> = {
     "holiday.denied": "Ferie afvist",
     "ruleset.created": "Regelsæt oprettet",
     "ruleset.toggled": "Regelsæt aktiveret/deaktiveret",
+    "holiday.withdrawn": "Ferie trukket tilbage",
+    "holiday.cancellation-requested": "Annullering anmodet",
+    "holiday.cancellation-approved": "Annullering godkendt",
+    "holiday.cancellation-denied": "Annullering afvist",  
 };
 
 // Unknown codes are shown as they are, so a new action is visible before it gets a label
