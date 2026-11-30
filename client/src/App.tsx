@@ -12,6 +12,7 @@ import { CreateRuleSetPage} from "@/pages/CreateRuleSetPage";
 import {RequestHolidayPage} from "@/pages/RequestHolidayPage.tsx";
 import {PendingRequestsPage} from "@/pages/PendingRequestPage.tsx";
 import { ActivityLogPage } from "@/pages/ActivityLogPage";
+import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
 
 export function App() {
   return (
@@ -43,6 +44,14 @@ export function App() {
                     element={
                         <RequireRole role={UserRole.Accountant}>
                             <PendingRequestsPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/lukkedage"
+                    element={
+                        <RequireRole>
+                            <ClosedDaysPage />
                         </RequireRole>
                     }
                 />

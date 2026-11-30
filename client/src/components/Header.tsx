@@ -25,6 +25,9 @@ export function Header() {
                         <NavLink to="/ferie/anmod" className={navClass}>
                             Anmod om ferie
                         </NavLink>
+                        <NavLink to="/lukkedage" className={navClass}>
+                            Lukkedage
+                        </NavLink>
                         {isAccountant && (
                             <NavLink to="/ferie/anmodninger" className={navClass}>
                                 Anmodninger
