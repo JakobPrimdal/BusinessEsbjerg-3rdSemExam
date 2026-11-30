@@ -66,7 +66,7 @@ public class HolidayController(
     // Closed days
     
     [HttpGet("holiday/" + nameof(GetClosedDays))]
-    public ActionResult<ClosedDayResponseDTO> GetClosedDays()
+    public ActionResult<List<ClosedDayResponseDTO>> GetClosedDays()
     {
         return Ok(closedDayService.GetAllClosedDays());
     }
