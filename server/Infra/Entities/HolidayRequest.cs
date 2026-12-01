@@ -27,7 +27,7 @@ public static class HolidayRequestStatus
     public const string Approved = "approved";
     public const string Denied = "denied";
     public const string Cancelled = "cancelled";
-    
+    public const string Withdrawn = "withdrawn"; 
     public const string CancellationRequested = "cancellation_requested";
     
     public static readonly string[] Active = [Pending, Approved, CancellationRequested];}

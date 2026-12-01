@@ -15,13 +15,14 @@ const statusLabels: Record<string, string> = {
     approved: "Godkendt",
     denied: "Afvist",
     cancelled: "Annulleret",
+    withdrawn: "Trukket tilbage",
     cancellation_requested: "Annullering afventer",
 };
 
 function statusVariant(status?: string): "default" | "secondary" | "destructive" | "outline" {
     if (status === "approved") return "default";
     if (status === "denied") return "destructive";
-    if (status === "cancelled") return "outline";
+    if (status === "cancelled" || status === "withdrawn") return "outline";
     return "secondary";
 }
 
