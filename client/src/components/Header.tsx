@@ -32,9 +32,6 @@ export function Header() {
                                 <NavLink to="/ferie/mine" className={navClass}>
                                     Mine anmodninger
                                 </NavLink>
-                                <NavLink to="/lukkedage" className={navClass}>
-                                    Lukkedage
-                                </NavLink>
                             </>
                         )}
                         {isAccountant && (
@@ -47,6 +44,10 @@ export function Header() {
                                 Annulleringer
                             </NavLink>
                         )}
+
+                        <NavLink to="/lukkedage" className={navClass}>
+                            Lukkedage
+                        </NavLink>
                     </nav>
                 )}
                 {isAdmin && (
@@ -57,9 +58,13 @@ export function Header() {
                         <NavLink to="/admin/regler" className={navClass}>
                             Regler
                         </NavLink>
-                            <NavLink to="/admin/log" className={navClass}>
+                        <NavLink to="/lukkedage" className={navClass}>
+                            Lukkedage
+                        </NavLink>
+                        <NavLink to="/admin/log" className={navClass}>
                             Aktivitetslog
                         </NavLink>
+
                     </nav>
                 )}
             </div>

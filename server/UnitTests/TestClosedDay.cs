@@ -27,6 +27,8 @@ public class TestDb : IDisposable
 
         Db = new HolidayDb(new DataOptions<HolidayDb>(options));
         Db.CreateTable<ClosedDay>();
+        Db.CreateTable<ActivityLog>();
+        Db.CreateTable<User>();
     }
 
     public void Dispose()
@@ -43,7 +45,7 @@ public class ClosedDayServiceTests : IDisposable
     private readonly TestDb _testDb = new();
     private readonly ClosedDayService _service;
 
-    public ClosedDayServiceTests() => _service = new ClosedDayService(_testDb.Db);
+    public ClosedDayServiceTests() => _service = new ClosedDayService(_testDb.Db, new ActivityLogService(_testDb.Db, TimeProvider.System));
 
     public void Dispose() => _testDb.Dispose();
 
@@ -68,11 +70,64 @@ public class ClosedDayServiceTests : IDisposable
         IsRecurring = recurring,
         RecurringUntil = until
     };
+    
+    
+    // Activity log
+
+    [Fact]
+    public void CreateClosedDay_WritesActivityLog()
+    {
+        _service.CreateClosedDay(_valid, "admin-1");
+
+        var row = Assert.Single(_testDb.Db.ActivityLogs.ToList());
+        Assert.Equal("admin-1", row.UserId);
+        Assert.Equal(ActivityLogActions.ClosedDayCreated, row.Action);
+        Assert.Contains("Firma udflugt", row.Details);
+        Assert.Contains("12.06.2026", row.Details);
+    }
+
+    [Fact]
+    public void UpdateClosedDay_WritesActivityLog()
+    {
+        var created = _service.CreateClosedDay(_valid, "admin-1");
+
+        _service.UpdateClosedDay(created.Id, _valid with { Name = "Nyt navn" }, "admin-2");
+
+        var rows = _testDb.Db.ActivityLogs.ToList();
+        var row = Assert.Single(rows, r => r.Action == ActivityLogActions.ClosedDayUpdated);
+        Assert.Equal("admin-2", row.UserId);
+        Assert.Contains("Nyt navn", row.Details);
+    }
+
+    [Fact]
+    public void ToggleIsDeleted_WritesActivityLogForDeleteAndRestore()
+    {
+        var created = _service.CreateClosedDay(_valid, "admin-1");
+
+        _service.ToggleIsDeleted(created.Id, "admin-1");
+        _service.ToggleIsDeleted(created.Id, "admin-1");
+
+        var toggles = _testDb.Db.ActivityLogs
+            .Where(l => l.Action == ActivityLogActions.ClosedDayToggled)
+            .ToList();
+        Assert.Equal(2, toggles.Count);
+        Assert.Contains(toggles, l => l.Details.StartsWith("Firma udflugt"));
+        Assert.Contains(toggles, l => l.Details.StartsWith("Firma udflugt"));
+    }
+
+    [Fact]
+    public void CreateClosedDay_WhenValidationFails_WritesNoActivityLog()
+    {
+        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(_valid with { Name = "" }, "admin-1"));
+
+        Assert.Empty(_testDb.Db.ActivityLogs.ToList());
+    }
 
     [Fact]
     public void Create_ValidRequest_IsPersistedAndReturned()
     {
-        var result = _service.CreateClosedDay(_valid with { Name = "  Firma udflugt  " });
+        const string TestUserId = "test-admin";
+        var result = _service.CreateClosedDay(_valid with { Name = "  Firma udflugt  " }, TestUserId);
 
         Assert.Equal("Firma udflugt", result.Name); // trimmed
         Assert.Single(_service.GetAllClosedDays());
@@ -83,39 +138,44 @@ public class ClosedDayServiceTests : IDisposable
     [InlineData("   ")]
     public void Create_BlankName_Throws(string name)
     {
-        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(_valid with { Name = name }));
+        const string TestUserId = "test-admin";
+        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(_valid with { Name = name }, TestUserId));
     }
 
     [Fact]
     public void Create_RecurringUntilBeforeDate_Throws()
     {
+        const string TestUserId = "test-admin";
         var dto = _valid with { IsRecurring = true, RecurringUntil = new DateOnly(2026, 1, 1) };
 
-        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(dto));
+        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(dto, TestUserId));
     }
 
     [Fact]
     public void Create_RecurringUntilWithoutIsRecurring_Throws()
     {
+        const string TestUserId = "test-admin";
         var dto = _valid with { IsRecurring = false, RecurringUntil = new DateOnly(2030, 1, 1) };
 
-        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(dto));
+        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(dto, TestUserId));
     }
 
     [Fact]
     public void Create_SameDateAndType_Throws()
     {
-        _service.CreateClosedDay(_valid);
+        const string TestUserId = "test-admin";
+        _service.CreateClosedDay(_valid, TestUserId);
 
-        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(_valid));
+        Assert.Throws<BadRequestException>(() => _service.CreateClosedDay(_valid, TestUserId));
     }
 
     [Fact]
     public void Update_WithoutChangingDateOrType_DoesNotConflictWithItself()
     {
-        var created = _service.CreateClosedDay(_valid);
+        const string TestUserId = "test-admin";
+        var created = _service.CreateClosedDay(_valid, TestUserId);
 
-        var updated = _service.UpdateClosedDay(created.Id, _valid with { Name = "Nyt navn" });
+        var updated = _service.UpdateClosedDay(created.Id, _valid with { Name = "Nyt navn" }, TestUserId);
 
         Assert.Equal("Nyt navn", updated.Name);
         Assert.NotNull(updated.UpdatedAt);
@@ -124,15 +184,17 @@ public class ClosedDayServiceTests : IDisposable
     [Fact]
     public void Update_UnknownId_ThrowsNotFound()
     {
-        Assert.Throws<NotFoundException>(() => _service.UpdateClosedDay(Guid.NewGuid(), _valid));
+        const string TestUserId = "test-admin";
+        Assert.Throws<NotFoundException>(() => _service.UpdateClosedDay(Guid.NewGuid(), _valid, TestUserId));
     }
 
     [Fact]
     public void Delete_DoesNotHideRowFromGetAll()
     {
-        var created = _service.CreateClosedDay(_valid);
+        const string TestUserId = "test-admin";
+        var created = _service.CreateClosedDay(_valid, TestUserId);
 
-        _service.ToggleIsDeleted(created.Id);
+        _service.ToggleIsDeleted(created.Id, TestUserId);
 
         var all = _service.GetAllClosedDays();
         var row = Assert.Single(all);
@@ -142,8 +204,9 @@ public class ClosedDayServiceTests : IDisposable
     [Fact]
     public void GetClosedDatesBetween_NonRecurring_OnlyReturnsDatesInRange()
     {
-        _service.CreateClosedDay(Closed(new DateOnly(2026, 6, 4)));
-        _service.CreateClosedDay(Closed(new DateOnly(2026, 7, 4)));
+        const string TestUserId = "test-admin";
+        _service.CreateClosedDay(Closed(new DateOnly(2026, 6, 4)), TestUserId);
+        _service.CreateClosedDay(Closed(new DateOnly(2026, 7, 4)), TestUserId);
 
         var result = _service.GetClosedDatesBetween(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 30));
 
@@ -153,7 +216,8 @@ public class ClosedDayServiceTests : IDisposable
     [Fact]
     public void GetClosedDatesBetween_Recurring_ReturnsOccurrenceInLaterYear()
     {
-        _service.CreateClosedDay(Closed(new DateOnly(2025, 12, 25), recurring: true));
+        const string TestUserId = "test-admin";
+        _service.CreateClosedDay(Closed(new DateOnly(2025, 12, 25), recurring: true), TestUserId);
 
         var result = _service.GetClosedDatesBetween(new DateOnly(2027, 12, 24), new DateOnly(2027, 12, 27));
 
@@ -163,7 +227,8 @@ public class ClosedDayServiceTests : IDisposable
     [Fact]
     public void GetClosedDatesBetween_Recurring_StopsAfterRecurringUntil()
     {
-        _service.CreateClosedDay(Closed(new DateOnly(2025, 12, 25), recurring: true, until: new DateOnly(2026, 12, 31)));
+        const string TestUserId = "test-admin";
+        _service.CreateClosedDay(Closed(new DateOnly(2025, 12, 25), recurring: true, until: new DateOnly(2026, 12, 31)), TestUserId);
 
         var result = _service.GetClosedDatesBetween(new DateOnly(2027, 12, 24), new DateOnly(2027, 12, 27));
 
@@ -173,7 +238,8 @@ public class ClosedDayServiceTests : IDisposable
     [Fact]
     public void GetClosedDatesBetween_Recurring_NotReturnedBeforeFirstDate()
     {
-        _service.CreateClosedDay(Closed(new DateOnly(2025, 12, 25), recurring: true));
+        const string TestUserId = "test-admin";
+        _service.CreateClosedDay(Closed(new DateOnly(2025, 12, 25), recurring: true), TestUserId);
 
         var result = _service.GetClosedDatesBetween(new DateOnly(2024, 12, 24), new DateOnly(2024, 12, 27));
 
@@ -183,8 +249,9 @@ public class ClosedDayServiceTests : IDisposable
     [Fact]
     public void GetClosedDatesBetween_IgnoresDeletedClosedDays()
     {
-        var created = _service.CreateClosedDay(Closed(new DateOnly(2026, 6, 4)));
-        _service.ToggleIsDeleted(created.Id);
+        const string TestUserId = "test-admin";
+        var created = _service.CreateClosedDay(Closed(new DateOnly(2026, 6, 4)), TestUserId);
+        _service.ToggleIsDeleted(created.Id, TestUserId);
 
         var result = _service.GetClosedDatesBetween(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 30));
 
@@ -194,9 +261,10 @@ public class ClosedDayServiceTests : IDisposable
     [Fact]
     public void GetClosedDatesBetween_PublicAndCompanyHolidayOnSameDate_ReturnsDateOnce()
     {
+        const string TestUserId = "test-admin";
         var date = new DateOnly(2026, 6, 4);
-        _service.CreateClosedDay(Closed(date, ClosedDayType.PublicHoliday));
-        _service.CreateClosedDay(Closed(date, ClosedDayType.CompanyHoliday));
+        _service.CreateClosedDay(Closed(date, ClosedDayType.PublicHoliday), TestUserId);
+        _service.CreateClosedDay(Closed(date, ClosedDayType.CompanyHoliday), TestUserId);
 
         var result = _service.GetClosedDatesBetween(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 30));
 

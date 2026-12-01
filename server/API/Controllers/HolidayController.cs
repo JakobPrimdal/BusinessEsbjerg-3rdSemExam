@@ -110,21 +110,21 @@ public class HolidayController(
     [HttpPost("holiday/" + nameof(CreateClosedDay))]
     public ActionResult<ClosedDayResponseDTO> CreateClosedDay([FromBody] ClosedDayRequestDTO dto)
     {
-        return closedDayService.CreateClosedDay(dto);
+        return closedDayService.CreateClosedDay(dto, CurrentUserId());
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("holiday/" + nameof(UpdateClosedDay))]
     public ActionResult<ClosedDayResponseDTO> UpdateClosedDay(Guid id, [FromBody] ClosedDayRequestDTO dto)
     {
-        return closedDayService.UpdateClosedDay(id, dto);
+        return closedDayService.UpdateClosedDay(id, dto, CurrentUserId());
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("holiday/" + nameof(ToggleDelete))]
     public ActionResult<ClosedDayResponseDTO> ToggleDelete(Guid id)
     {
-        return closedDayService.ToggleIsDeleted(id);
+        return closedDayService.ToggleIsDeleted(id, CurrentUserId());
     }
 
     // Helpers

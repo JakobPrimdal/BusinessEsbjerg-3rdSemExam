@@ -1,5 +1,6 @@
 using Infrastructure;
 using Infrastructure.Entities;
+using Infrastructure.Entities.Enums;
 using LinqToDB;
 using Service.DTOs;
 using Service.Exceptions;
@@ -7,7 +8,7 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class ClosedDayService(HolidayDb db) : IClosedDayService
+public class ClosedDayService(HolidayDb db, IActivityLogService logService) : IClosedDayService
 {
     public List<ClosedDayResponseDTO> GetAllClosedDays()
     {
@@ -16,7 +17,7 @@ public class ClosedDayService(HolidayDb db) : IClosedDayService
         return ToResponses(closedDays);
     }
 
-    public ClosedDayResponseDTO CreateClosedDay(ClosedDayRequestDTO dto)
+    public ClosedDayResponseDTO CreateClosedDay(ClosedDayRequestDTO dto, string userId)
     {
         ValidateRequest(dto);
 
@@ -34,11 +35,12 @@ public class ClosedDayService(HolidayDb db) : IClosedDayService
         };
 
         db.Insert(closedDay);
+        logService.Log(userId, ActivityLogActions.ClosedDayCreated, Describe(closedDay));
 
         return ToResponse(closedDay);
     }
 
-    public ClosedDayResponseDTO UpdateClosedDay(Guid id, ClosedDayRequestDTO dto)
+    public ClosedDayResponseDTO UpdateClosedDay(Guid id, ClosedDayRequestDTO dto, string userId)
     {
         ValidateRequest(dto, id);
 
@@ -53,11 +55,12 @@ public class ClosedDayService(HolidayDb db) : IClosedDayService
         closedDay.UpdatedAt = DateTime.UtcNow;
 
         db.Update(closedDay);
+        logService.Log(userId, ActivityLogActions.ClosedDayUpdated, Describe(closedDay));
 
         return ToResponse(closedDay);
     }
 
-    public ClosedDayResponseDTO ToggleIsDeleted(Guid id)
+    public ClosedDayResponseDTO ToggleIsDeleted(Guid id, string userId)
     {
         var closedDay = db.ClosedDays.FirstOrDefault(cd => cd.Id == id)
             ?? throw new NotFoundException("Closed day with id " + id + " was not found");
@@ -66,6 +69,7 @@ public class ClosedDayService(HolidayDb db) : IClosedDayService
         closedDay.UpdatedAt = DateTime.UtcNow;
 
         db.Update(closedDay);
+        logService.Log(userId, ActivityLogActions.ClosedDayToggled, Describe(closedDay));
 
         return ToResponse(closedDay);
     }
@@ -156,5 +160,13 @@ public class ClosedDayService(HolidayDb db) : IClosedDayService
 
         if (duplicateExists)
             throw new BadRequestException("A closed day of this type already exists on this date.");
+    }
+    
+    private static string Describe(ClosedDay cd)
+    {
+        string danishType = cd.Type == ClosedDayType.PublicHoliday ? "Helligdag" : "Firma lukket";
+        string detail = cd.Name + " - " + danishType + " - " + cd.Date;
+
+        return detail;
     }
 }

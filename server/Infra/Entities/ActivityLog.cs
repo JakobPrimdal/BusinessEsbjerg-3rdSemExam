@@ -36,4 +36,7 @@ public static class ActivityLogActions
     public const string HolidayDenied = "holiday.denied";
     public const string RuleSetCreated = "ruleset.created";
     public const string RuleSetToggled = "ruleset.toggled";
+    public const string ClosedDayCreated = "closedday.created";
+    public const string ClosedDayUpdated = "closedday.updated";
+    public const string ClosedDayToggled = "closedday.toggled";
 }
