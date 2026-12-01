@@ -165,7 +165,7 @@ public class ClosedDayService(HolidayDb db, IActivityLogService logService) : IC
     private static string Describe(ClosedDay cd)
     {
         string danishType = cd.Type == ClosedDayType.PublicHoliday ? "Helligdag" : "Firma lukket";
-        string detail = cd.Name + " - " + danishType + " - " + cd.Date;
+        string detail = cd.Name + " - " + danishType + " - " + cd.Date.ToString("dd.MM.yyyy");
 
         return detail;
     }
