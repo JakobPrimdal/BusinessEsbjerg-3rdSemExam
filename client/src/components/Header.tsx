@@ -12,7 +12,7 @@ export function Header() {
     const isAdmin = user?.role?.id === UserRole.Admin;
     const isAccountant = user?.role?.id === UserRole.Accountant;
     const isEmployee = user?.role?.id === UserRole.User;
-    
+
     return (
         <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
             <div className="flex items-center gap-6">
@@ -20,7 +20,7 @@ export function Header() {
 
                 {user && (
                     <nav className="flex items-center gap-4 text-sm">
-                        
+
                         {isEmployee && (
                             <>
                                 <NavLink to="/hjem" className={navClass}>
@@ -45,6 +45,10 @@ export function Header() {
                             </NavLink>
                         )}
 
+                        <NavLink to="/lukkedage" className={navClass}>
+                            Lukkedage
+                        </NavLink>
+
                         {isAccountant && (
                             <NavLink to="/ferie/udloebet" className={navClass}>
                                 Udløbet ferie
@@ -61,9 +65,13 @@ export function Header() {
                         <NavLink to="/admin/regler" className={navClass}>
                             Regler
                         </NavLink>
-                            <NavLink to="/admin/log" className={navClass}>
+                        <NavLink to="/lukkedage" className={navClass}>
+                            Lukkedage
+                        </NavLink>
+                        <NavLink to="/admin/log" className={navClass}>
                             Aktivitetslog
                         </NavLink>
+
                     </nav>
                 )}
             </div>

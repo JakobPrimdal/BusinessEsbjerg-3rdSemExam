@@ -10,6 +10,11 @@
  * ---------------------------------------------------------------
  */
 
+export enum ClosedDayType {
+  PublicHoliday = 0,
+  CompanyHoliday = 1,
+}
+
 export enum UserRole {
   User = 0,
   Accountant = 1,
@@ -262,6 +267,33 @@ export interface CancellationDecisionDTO {
 
 export interface DenyCancellationDTO {
   reason?: string | null;
+}
+
+export interface ClosedDayResponseDTO {
+  /** @format guid */
+  id?: string;
+  name?: string;
+  type?: ClosedDayType;
+  /** @format date */
+  date?: string;
+  isRecurring?: boolean;
+  /** @format date */
+  recurringUntil?: string | null;
+  /** @format date-time */
+  createdAt?: string;
+  /** @format date-time */
+  updatedAt?: string | null;
+  isDeleted?: boolean;
+}
+
+export interface ClosedDayRequestDTO {
+  name?: string;
+  type?: ClosedDayType;
+  /** @format date */
+  date?: string;
+  isRecurring?: boolean;
+  /** @format date */
+  recurringUntil?: string | null;
 }
 
 export interface HolidayRuleSetResponseDTO {
@@ -1103,6 +1135,96 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayGetClosedDays
+     * @request GET:/holiday/GetClosedDays
+     * @secure
+     */
+    holidayGetClosedDays: (params: RequestParams = {}) =>
+      this.request<ClosedDayResponseDTO[], any>({
+        path: `/holiday/GetClosedDays`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayCreateClosedDay
+     * @request POST:/holiday/CreateClosedDay
+     * @secure
+     */
+    holidayCreateClosedDay: (
+      data: ClosedDayRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<ClosedDayResponseDTO, any>({
+        path: `/holiday/CreateClosedDay`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayUpdateClosedDay
+     * @request POST:/holiday/UpdateClosedDay
+     * @secure
+     */
+    holidayUpdateClosedDay: (
+      data: ClosedDayRequestDTO,
+      query?: {
+        /** @format guid */
+        id?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ClosedDayResponseDTO, any>({
+        path: `/holiday/UpdateClosedDay`,
+        method: "POST",
+        query: query,
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayToggleDelete
+     * @request POST:/holiday/ToggleDelete
+     * @secure
+     */
+    holidayToggleDelete: (
+      query?: {
+        /** @format guid */
+        id?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ClosedDayResponseDTO, any>({
+        path: `/holiday/ToggleDelete`,
+        method: "POST",
+        query: query,
+        secure: true,
         format: "json",
         ...params,
       }),

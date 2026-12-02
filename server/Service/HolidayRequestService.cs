@@ -7,7 +7,7 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayRequestService(HolidayDb db, HolidayService holidayService, TimeProvider clock, IActivityLogService activityLog)
+public class HolidayRequestService(HolidayDb db, HolidayService holidayService, ClosedDayService closedDayService, IActivityLogService activityLog, TimeProvider clock)
 {
     // Errors block the request: it can not be sent or approved
     public const string UnknownTypeError = "Ukendt ferietype";
@@ -224,7 +224,9 @@ public class HolidayRequestService(HolidayDb db, HolidayService holidayService, 
 
         var schedules = SchedulesFor(userId);
 
+        var closedDates = closedDayService.GetClosedDatesBetween(dto.StartDate, dto.EndDate);
         var cost = CalculateCost(dto.StartDate, dto.EndDate, schedules);
+
         if (cost.Hours == 0)
             throw new BadRequestException(NoWorkingDaysError);
 

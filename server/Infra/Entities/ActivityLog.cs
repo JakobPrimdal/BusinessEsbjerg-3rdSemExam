@@ -40,6 +40,9 @@ public static class ActivityLogActions
     public const string CancellationRequested = "holiday.cancellation-requested";
     public const string CancellationApproved = "holiday.cancellation-approved";
     public const string CancellationDenied = "holiday.cancellation-denied";
+    public const string ClosedDayCreated = "closedday.created";
+    public const string ClosedDayUpdated = "closedday.updated";
+    public const string ClosedDayToggled = "closedday.toggled";
     public const string HolidayExpired = "holiday.expired";
     
 }
