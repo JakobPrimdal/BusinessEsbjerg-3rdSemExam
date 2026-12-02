@@ -1,5 +1,6 @@
 ﻿using Infrastructure;
 using Infrastructure.Entities;
+using Infrastructure.Entities.Enums;
 using LinqToDB;
 using Service.DTOs;
 using Service.Exceptions;

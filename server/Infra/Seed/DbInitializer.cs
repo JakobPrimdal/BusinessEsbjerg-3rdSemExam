@@ -1,4 +1,5 @@
 using Infrastructure.Entities;
+using Infrastructure.Entities.Enums;
 using LinqToDB;
 
 namespace Infrastructure.Seed;
@@ -23,5 +24,10 @@ public static class DbInitializer
         db.CreateTable<HolidayRuleSet>(tableOptions: TableOptions.CreateIfNotExists);
         HolidayRuleSetSeeder.Seed(db, tp);
     }
-    
+
+    public static void HolidayDbInitialize(HolidayDb db, TimeProvider tp)
+    {
+        db.CreateTable<ClosedDay>(tableOptions: TableOptions.CreateIfNotExists);
+        ClosedDaySeeder.Seed(db);
+    }
 }

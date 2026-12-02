@@ -14,6 +14,7 @@ import {PendingRequestsPage} from "@/pages/PendingRequestPage.tsx";
 import { ActivityLogPage } from "@/pages/ActivityLogPage";
 import {MyRequestsPage} from "@/pages/MyRequestPage.tsx";
 import {CancellationRequestsPage} from "@/pages/CancellationRequestPage.tsx";
+import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
 
 export function App() {
   return (
@@ -61,6 +62,14 @@ export function App() {
                     element={
                         <RequireRole role={UserRole.Accountant}>
                             <CancellationRequestsPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/lukkedage"
+                    element={
+                        <RequireRole>
+                            <ClosedDaysPage />
                         </RequireRole>
                     }
                 />

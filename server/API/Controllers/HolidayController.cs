@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
-using Infrastructure.Entities; // ADDED
+using Infrastructure.Entities;
+using Infrastructure.Entities.Enums; // ADDED
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -8,16 +9,18 @@ using Service.DTOs;
 
 namespace Api.Controllers;
 
+
 public class HolidayController(
     HolidayService holidayService,
     HolidayRequestService requestService,
     HolidayDecisionService decisionService,
-    HolidayCancellationService cancellationService) : ControllerBase 
+    HolidayCancellationService cancellationService,
+    ClosedDayService closedDayService) : ControllerBase
 {
-  
+
     private const string Employee = nameof(UserRole.User);
 
-    [Authorize(Roles = Employee)] 
+    [Authorize(Roles = Employee)]
     [HttpGet("holiday/" + nameof(GetMyBalance))]
     public HolidayBalanceDTO GetMyBalance()
         => holidayService.GetBalance(CurrentUserId());
@@ -43,12 +46,12 @@ public class HolidayController(
         return Ok(new { month = HolidayService.FirstDayOfMonth(month), usersUpdated = count });
     }
 
-    [Authorize(Roles = Employee)] 
+    [Authorize(Roles = Employee)]
     [HttpPost("holiday/" + nameof(PreviewRequest))]
     public HolidayRequestPreviewDTO PreviewRequest([FromBody] CreateHolidayRequestDTO dto)
         => requestService.Preview(CurrentUserId(), dto);
 
-    [Authorize(Roles = Employee)] 
+    [Authorize(Roles = Employee)]
     [HttpPost("holiday/" + nameof(RequestHoliday))]
     public HolidayRequestDTO RequestHoliday([FromBody] CreateHolidayRequestDTO dto)
         => requestService.Create(CurrentUserId(), dto);
@@ -67,13 +70,13 @@ public class HolidayController(
     [HttpPost("holiday/" + nameof(DenyRequest) + "/{requestId:guid}")]
     public HolidayDecisionDTO DenyRequest(Guid requestId, [FromBody] DenyHolidayRequestDTO dto)
         => decisionService.Deny(requestId, CurrentUserId(), dto.Reason);
-    
+
 
     [Authorize(Roles = Employee)]
     [HttpGet("holiday/" + nameof(GetMyRequests))]
     public List<MyHolidayRequestDTO> GetMyRequests()
         => cancellationService.GetMyRequests(CurrentUserId());
-    
+
     [Authorize(Roles = Employee)]
     [HttpPost("holiday/" + nameof(CancelRequest) + "/{requestId:guid}")]
     public HolidayCancellationDTO CancelRequest(Guid requestId)
@@ -93,6 +96,38 @@ public class HolidayController(
     [HttpPost("holiday/" + nameof(DenyCancellation) + "/{requestId:guid}")]
     public CancellationDecisionDTO DenyCancellation(Guid requestId, [FromBody] DenyCancellationDTO dto)
         => cancellationService.DenyCancellation(requestId, CurrentUserId(), dto.Reason);
+
+
+    // Closed days
+
+    [HttpGet("holiday/" + nameof(GetClosedDays))]
+    public ActionResult<List<ClosedDayResponseDTO>> GetClosedDays()
+    {
+        return Ok(closedDayService.GetAllClosedDays());
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("holiday/" + nameof(CreateClosedDay))]
+    public ActionResult<ClosedDayResponseDTO> CreateClosedDay([FromBody] ClosedDayRequestDTO dto)
+    {
+        return closedDayService.CreateClosedDay(dto, CurrentUserId());
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("holiday/" + nameof(UpdateClosedDay))]
+    public ActionResult<ClosedDayResponseDTO> UpdateClosedDay(Guid id, [FromBody] ClosedDayRequestDTO dto)
+    {
+        return closedDayService.UpdateClosedDay(id, dto, CurrentUserId());
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("holiday/" + nameof(ToggleDelete))]
+    public ActionResult<ClosedDayResponseDTO> ToggleDelete(Guid id)
+    {
+        return closedDayService.ToggleIsDeleted(id, CurrentUserId());
+    }
+
+    // Helpers
 
     private string CurrentUserId()
         => HttpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
