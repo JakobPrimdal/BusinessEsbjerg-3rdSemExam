@@ -40,5 +40,6 @@ public static class ActivityLogActions
     public const string CancellationRequested = "holiday.cancellation-requested";
     public const string CancellationApproved = "holiday.cancellation-approved";
     public const string CancellationDenied = "holiday.cancellation-denied";
+    public const string HolidayExpired = "holiday.expired";
     
 }

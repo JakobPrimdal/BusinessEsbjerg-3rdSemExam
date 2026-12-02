@@ -1,5 +1,5 @@
 ﻿using System.Security.Claims;
-using Infrastructure.Entities; // ADDED
+using Infrastructure.Entities; 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -94,6 +94,11 @@ public class HolidayController(
     public CancellationDecisionDTO DenyCancellation(Guid requestId, [FromBody] DenyCancellationDTO dto)
         => cancellationService.DenyCancellation(requestId, CurrentUserId(), dto.Reason);
 
+    [Authorize(Roles = "Accountant")]
+    [HttpGet("holiday/" + nameof(GetExpiredHoliday))]
+    public List<ExpiredHolidayDTO> GetExpiredHoliday()
+        => holidayService.GetExpiredHoliday();
+    
     private string CurrentUserId()
         => HttpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
 }
