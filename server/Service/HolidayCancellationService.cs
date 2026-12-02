@@ -3,9 +3,10 @@ using Infrastructure.Entities;
 using LinqToDB;
 using Service.DTOs;
 using Service.Exceptions;
+using Service.Interfaces;
 
 namespace Service;
-public class HolidayCancellationService(HolidayDb db, HolidayService holidayService, TimeProvider clock)
+public class HolidayCancellationService(HolidayDb db, HolidayService holidayService, TimeProvider clock, IActivityLogService activityLog)
 {
     public const string RequestNotFoundError = "Ferieanmodningen blev ikke fundet";
     public const string AlreadyStartedError = "Ferien er allerede startet og kan ikke annulleres";
@@ -55,15 +56,17 @@ public class HolidayCancellationService(HolidayDb db, HolidayService holidayServ
     {
         var updated = db.HolidayRequests
             .Where(r => r.Id == request.Id && r.Status == HolidayRequestStatus.Pending)
-            .Set(r => r.Status, HolidayRequestStatus.Cancelled)
+            .Set(r => r.Status, HolidayRequestStatus.Withdrawn)
             .Update();
         if (updated == 0)
             throw new BadRequestException(StatusChangedError);
+        
+        activityLog.Log(request.UserId, ActivityLogActions.HolidayWithdrawn,
+            $"Trak ferieanmodning tilbage: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
 
-        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Cancelled, HoursReturned: true,
+        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Withdrawn, HoursReturned: true, 
             request.Hours);
     }
-
     private HolidayCancellationDTO RequestCancellation(HolidayRequest request)
     {
         var updated = db.HolidayRequests
@@ -77,6 +80,9 @@ public class HolidayCancellationService(HolidayDb db, HolidayService holidayServ
             .Update();
         if (updated == 0)
             throw new BadRequestException(StatusChangedError);
+        
+        activityLog.Log(request.UserId, ActivityLogActions.CancellationRequested,
+            $"Anmodede om annullering af ferie: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
 
         return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.CancellationRequested,
             HoursReturned: false, request.Hours);
@@ -117,8 +123,11 @@ public class HolidayCancellationService(HolidayDb db, HolidayService holidayServ
             throw new BadRequestException(NotCancellationRequestedError);
 
         var returned = holidayService.RecordReversal(request, accountantId);
+       
+        activityLog.Log(accountantId, ActivityLogActions.CancellationApproved,
+            $"Godkendte annullering for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}, {returned:0.##} timer tilbage");
         transaction.Commit();
-
+        
         return new CancellationDecisionDTO(request.Id, HolidayRequestStatus.Cancelled, accountantId, now,
             Reason: null, returned);
     }
@@ -138,6 +147,9 @@ public class HolidayCancellationService(HolidayDb db, HolidayService holidayServ
             .Update();
         if (updated == 0)
             throw new BadRequestException(NotCancellationRequestedError);
+       
+        activityLog.Log(accountantId, ActivityLogActions.CancellationDenied,
+            $"Afviste annullering for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}. Begrundelse: {validReason}");
 
         return new CancellationDecisionDTO(request.Id, HolidayRequestStatus.Approved, accountantId, now,
             validReason, HoursReturned: 0);

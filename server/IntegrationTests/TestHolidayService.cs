@@ -35,10 +35,12 @@ public class TestHolidayServiceWithDatabase : IDisposable
         _db.CreateTable<WorkHour>();
         _db.CreateTable<HolidayAccount>();
         _db.CreateTable<HolidayTransaction>();
+        _db.CreateTable<ActivityLog>(); // ADDED: the service now writes to the activity log
         
         _db.Insert(CreateRuleSet(new DateOnly(2020, 9, 1)));
 
-        _sut = new HolidayService(_db, new FixedClock(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero)));
+        var clock = new FixedClock(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero));
+        _sut = new HolidayService(_db, clock, new ActivityLogService(_db, clock)); // CHANGED: the service needs the activity log
     }
 
     public void Dispose()
@@ -200,7 +202,7 @@ public class TestHolidayServiceWithDatabase : IDisposable
     [Fact]
     public void AddMonthlyHoliday_PartTimeEmployee_GetsProportionalHours()
     {
-        // Arrange: 18.5 hours a week (half time)
+        // Arrange: 18.5 hours a week (halftime)
         var userId = CreateUser();
         AddWorkWeek(userId, new DateOnly(2026, 1, 1), 3.7m);
 
@@ -255,7 +257,7 @@ public class TestHolidayServiceWithDatabase : IDisposable
         var userId = CreateUser();
         AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
 
-        // Act: e.g. the server restarts and the monthly job runs again
+        // Act:  the server restarts and the monthly job runs again
         bool first = _sut.AddMonthlyHoliday(userId, new DateOnly(2026, 3, 1));
         bool second = _sut.AddMonthlyHoliday(userId, new DateOnly(2026, 3, 1));
         var balance = _sut.GetBalance(userId);
@@ -353,7 +355,7 @@ public class TestHolidayServiceWithDatabase : IDisposable
             CreatedAt = DateTime.UtcNow
         });
 
-        var service = new HolidayService(_db, TimeProvider.System);
+        var service = new HolidayService(_db, TimeProvider.System, new ActivityLogService(_db, TimeProvider.System)); // CHANGED
 
         // Act
         var decemberAdded = service.AddMonthlyHoliday(

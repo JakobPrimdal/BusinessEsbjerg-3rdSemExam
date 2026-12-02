@@ -36,6 +36,10 @@ public static class ActivityLogActions
     public const string HolidayDenied = "holiday.denied";
     public const string RuleSetCreated = "ruleset.created";
     public const string RuleSetToggled = "ruleset.toggled";
+    public const string HolidayWithdrawn = "holiday.withdrawn";
+    public const string CancellationRequested = "holiday.cancellation-requested";
+    public const string CancellationApproved = "holiday.cancellation-approved";
+    public const string CancellationDenied = "holiday.cancellation-denied";
     public const string ClosedDayCreated = "closedday.created";
     public const string ClosedDayUpdated = "closedday.updated";
     public const string ClosedDayToggled = "closedday.toggled";

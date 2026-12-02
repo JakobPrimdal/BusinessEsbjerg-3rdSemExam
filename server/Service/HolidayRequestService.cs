@@ -3,10 +3,11 @@ using Infrastructure.Entities;
 using LinqToDB;
 using Service.DTOs;
 using Service.Exceptions;
+using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayRequestService(HolidayDb db, HolidayService holidayService, ClosedDayService closedDayService, TimeProvider clock)
+public class HolidayRequestService(HolidayDb db, HolidayService holidayService, ClosedDayService closedDayService, IActivityLogService activityLog, TimeProvider clock)
 {
     // Errors block the request: it can not be sent or approved
     public const string UnknownTypeError = "Ukendt ferietype";
@@ -190,6 +191,8 @@ public class HolidayRequestService(HolidayDb db, HolidayService holidayService, 
             CreatedAt = clock.GetUtcNow().UtcDateTime
         };
         db.Insert(request);
+        activityLog.Log(userId, ActivityLogActions.HolidayRequested,
+            $"Anmodede om ferie {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy} ({request.Hours:0.##} timer)");
 
         return new HolidayRequestDTO(
             request.Id,

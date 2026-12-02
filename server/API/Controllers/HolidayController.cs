@@ -34,7 +34,7 @@ public class HolidayController(
     [HttpPost("holiday/" + nameof(AddWorkHours))]
     public IActionResult AddWorkHours([FromBody] CreateWorkHourDTO dto)
     {
-        var row = holidayService.AddWorkHours(dto);
+        var row = holidayService.AddWorkHours(dto, CurrentUserId());
         return Ok(new { row.Id, row.UserId, row.ValidFrom });
     }
 

@@ -16,7 +16,7 @@ public record MyHolidayRequestDTO(
 
 public record HolidayCancellationDTO(
     Guid Id,
-    string Status,          // "cancelled" (pending withdrawn) or "cancellation_requested" (approved holiday)
+    string Status,          // withdrawn (pending request) or "cancellation_requested" (approved holiday)
     bool HoursReturned,     
     decimal Hours);
 

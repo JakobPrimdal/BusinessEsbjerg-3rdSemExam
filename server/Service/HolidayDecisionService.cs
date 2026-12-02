@@ -3,6 +3,7 @@ using Infrastructure.Entities;
 using LinqToDB;
 using Service.DTOs;
 using Service.Exceptions;
+using Service.Interfaces;
 
 namespace Service;
 
@@ -10,7 +11,8 @@ public class HolidayDecisionService(
     HolidayDb db,
     HolidayService holidayService,
     HolidayRequestService requestService,
-    TimeProvider clock)
+    TimeProvider clock,
+    IActivityLogService activityLog)
 {
     public const string RequestNotFoundError = "Ferieanmodningen blev ikke fundet";
     public const string NotPendingError = "Kun ventende ferieanmodninger kan godkendes eller afvises";
@@ -80,11 +82,16 @@ public class HolidayDecisionService(
 
     // Denies a pending request with a reason. Nothing is written to the ledger: the hours are no longer
     // planned, so they are back in the balance, and the dates can be requested again.
-    public HolidayDecisionDTO Deny(Guid requestId, string accountantId, string? reason)
+     public HolidayDecisionDTO Deny(Guid requestId, string accountantId, string? reason)
     {
         var validReason = ValidateReason(reason);
         var request = FindPending(requestId);
-        return Decide(request, HolidayRequestStatus.Denied, accountantId, validReason);
+        var result = Decide(request, HolidayRequestStatus.Denied, accountantId, validReason);
+        
+        activityLog.Log(accountantId, ActivityLogActions.HolidayDenied,
+            $"Afviste ferie for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}. Begrundelse: {validReason}");
+
+        return result;
     }
 
     private HolidayRequest FindPending(Guid requestId)
