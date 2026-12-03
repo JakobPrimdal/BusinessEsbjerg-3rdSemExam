@@ -44,7 +44,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IHolidayRuleSetService, HolidayRuleSetService>();
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
-
+builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 
 // Admin seeder
 builder.Services.AddScoped<AdminSeeder>();
@@ -106,6 +106,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
                 return Task.CompletedTask;
             },
+            
+            // The token is valid for 2 hours. Check the database on every request, so a deactivated user
+            // or a user whose role was changed is logged out at once instead of when the token expires.
+            OnTokenValidated = async ctx =>
+            {
+                var userId = ctx.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+                var role = ctx.Principal?.FindFirst("role")?.Value;
+
+                var loginDb = ctx.HttpContext.RequestServices.GetRequiredService<ILoginDb>();
+                var user = userId is null ? null : await loginDb.GetUserByIdAsync(userId);
+
+                if (user is null || !user.IsActive || user.Role.ToString() != role)
+                    ctx.Fail("The account is deactivated or its role has changed. Log in again.");
+            },
 
             OnChallenge = async context =>
             {
@@ -144,6 +158,7 @@ using (var scope = app.Services.CreateScope())
     
     
     holidayDb.CreateTable<WorkHour>(tableOptions: TableOptions.CreateIfNotExists);
+    holidayDb.CreateTable<Salary>(tableOptions: TableOptions.CreateIfNotExists);
     holidayDb.CreateTable<HolidayAccount>(tableOptions: TableOptions.CreateIfNotExists);
     holidayDb.CreateTable<HolidayTransaction>(tableOptions: TableOptions.CreateIfNotExists);
     holidayDb.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
