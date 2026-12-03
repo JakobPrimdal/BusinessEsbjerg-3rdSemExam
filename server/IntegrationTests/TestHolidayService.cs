@@ -35,12 +35,12 @@ public class TestHolidayServiceWithDatabase : IDisposable
         _db.CreateTable<WorkHour>();
         _db.CreateTable<HolidayAccount>();
         _db.CreateTable<HolidayTransaction>();
-        _db.CreateTable<ActivityLog>(); // ADDED: the service now writes to the activity log
+        _db.CreateTable<ActivityLog>(); 
         
         _db.Insert(CreateRuleSet(new DateOnly(2020, 9, 1)));
 
         var clock = new FixedClock(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero));
-        _sut = new HolidayService(_db, clock, new ActivityLogService(_db, clock)); // CHANGED: the service needs the activity log
+        _sut = new HolidayService(_db, clock, new ActivityLogService(_db, clock)); 
     }
 
     public void Dispose()

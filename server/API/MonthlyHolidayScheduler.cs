@@ -21,6 +21,8 @@ public class MonthlyHolidayScheduler(
 
                 var count = holidayService.AddMonthlyHolidayForAll(lastMonth);
                 logger.LogInformation("Monthly holiday for {Month}: added for {Count} user(s)", lastMonth, count);
+                var closed = holidayService.ExpireUnusedHoliday(today);
+                logger.LogInformation("Holiday expiry: {Count} account(s) closed", closed);
             }
             catch (Exception ex)
             {

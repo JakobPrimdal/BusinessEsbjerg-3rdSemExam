@@ -47,4 +47,6 @@ public static class ActivityLogActions
     public const string UserDeactivated = "user.deactivated";
     public const string UserActivated = "user.activated";
     public const string SalaryChanged = "salary.changed";
+    public const string HolidayExpired = "holiday.expired";
+    
 }
