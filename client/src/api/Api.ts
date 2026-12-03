@@ -474,14 +474,11 @@ export interface AdminUserDTO {
   isActive?: boolean;
   /** @format decimal */
   weeklyHours?: number | null;
-  /** @format decimal */
-  monthlySalary?: number | null;
 }
 
 export interface AdminUserDetailDTO {
   user?: AdminUserDTO;
   workHours?: WorkHourDTO[];
-  salaries?: SalaryDTO[];
 }
 
 export interface WorkHourDTO {
@@ -503,24 +500,8 @@ export interface WorkHourDTO {
   weeklyHours?: number;
 }
 
-export interface SalaryDTO {
-  /** @format guid */
-  id?: string;
-  /** @format date */
-  validFrom?: string;
-  /** @format decimal */
-  monthlySalary?: number;
-}
-
 export interface ChangeRoleDTO {
   role?: string;
-}
-
-export interface SetSalaryDTO {
-  /** @format date */
-  validFrom?: string;
-  /** @format decimal */
-  monthlySalary?: number;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -1462,29 +1443,6 @@ export class Api<
     ) =>
       this.request<AdminUserDTO, any>({
         path: `/users/ChangeRole/${userId}`,
-        method: "POST",
-        body: data,
-        secure: true,
-        type: ContentType.Json,
-        format: "json",
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags UserAdmin
-     * @name UserAdminSetSalary
-     * @request POST:/users/SetSalary/{userId}
-     * @secure
-     */
-    userAdminSetSalary: (
-      userId: string,
-      data: SetSalaryDTO,
-      params: RequestParams = {},
-    ) =>
-      this.request<SalaryDTO, any>({
-        path: `/users/SetSalary/${userId}`,
         method: "POST",
         body: data,
         secure: true,

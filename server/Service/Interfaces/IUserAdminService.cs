@@ -11,7 +11,6 @@ public interface IUserAdminService
 
     // adminId is the admin doing it: used for the activity log and to stop admins locking themselves out
     AdminUserDTO ChangeRole(string userId, string role, string adminId);
-    SalaryDTO SetSalary(string userId, SetSalaryDTO dto, string adminId);
     AdminUserDTO Deactivate(string userId, string adminId);
     AdminUserDTO Activate(string userId, string adminId);
 }

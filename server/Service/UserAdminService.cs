@@ -16,26 +16,20 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
     public const string OwnAccountError = "Du kan ikke ændre rolle på eller deaktivere din egen konto";
     public const string UnknownRoleError = "Ukendt rolle";
     public const string RoleTakenError = "Der kan kun være én aktiv bruger med denne rolle";
-    public const string EmployeeOnlyError = "Løn kan kun registreres for medarbejdere";
-    public const string SalaryRangeError = "Månedslønnen skal være mellem 1 og 1.000.000 kr.";
     public const string AlreadyInactiveError = "Brugeren er allerede deaktiveret";
     public const string AlreadyActiveError = "Brugeren er allerede aktiv";
-
-    private const decimal MaxMonthlySalary = 1_000_000m;
 
     public List<AdminUserDTO> GetUsers()
     {
         var today = Today();
         var users = db.Users.ToList();
         var hours = db.WorkHours.ToList();
-        var salaries = db.Salaries.ToList();
 
         return users
             .OrderByDescending(u => u.IsActive)
             .ThenBy(u => u.Username)
             .Select(u => ToDTO(u,
-                CurrentOf(hours.Where(h => h.UserId == u.UserId), h => h.ValidFrom, h => h.CreatedAt, today),
-                CurrentOf(salaries.Where(s => s.UserId == u.UserId), s => s.ValidFrom, s => s.CreatedAt, today)))
+                CurrentOf(hours.Where(h => h.UserId == u.UserId), h => h.ValidFrom, h => h.CreatedAt, today)))
             .ToList();
     }
 
@@ -45,18 +39,12 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         var today = Today();
 
         var hours = db.WorkHours.Where(h => h.UserId == userId).ToList();
-        var salaries = db.Salaries.Where(s => s.UserId == userId).ToList();
 
         return new AdminUserDetailDTO(
-            ToDTO(user,
-                CurrentOf(hours, h => h.ValidFrom, h => h.CreatedAt, today),
-                CurrentOf(salaries, s => s.ValidFrom, s => s.CreatedAt, today)),
+            ToDTO(user, CurrentOf(hours, h => h.ValidFrom, h => h.CreatedAt, today)),
             hours.OrderByDescending(h => h.ValidFrom).ThenByDescending(h => h.CreatedAt)
                 .Select(h => new WorkHourDTO(h.Id, h.ValidFrom, h.MonHours, h.TueHours, h.WedHours, h.ThuHours,
                     h.FriHours, HolidayService.WeeklyHours(h)))
-                .ToList(),
-            salaries.OrderByDescending(s => s.ValidFrom).ThenByDescending(s => s.CreatedAt)
-                .Select(s => new SalaryDTO(s.Id, s.ValidFrom, s.MonthlySalary))
                 .ToList());
     }
 
@@ -83,32 +71,6 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
 
         user.Role = newRole;
         return Summary(user);
-    }
-
-    public SalaryDTO SetSalary(string userId, SetSalaryDTO dto, string adminId)
-    {
-        var user = FindUser(userId);
-        if (user.Role != UserRole.User)
-            throw new BadRequestException(EmployeeOnlyError);
-        if (dto.MonthlySalary < 1 || dto.MonthlySalary > MaxMonthlySalary)
-            throw new BadRequestException(SalaryRangeError);
-
-        var row = new Salary
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            ValidFrom = dto.ValidFrom,
-            MonthlySalary = Math.Round(dto.MonthlySalary, 2, MidpointRounding.AwayFromZero),
-            CreatedAt = clock.GetUtcNow().UtcDateTime
-        };
-
-        using var transaction = db.BeginTransaction();
-        db.Insert(row);
-        activityLog.Log(adminId, ActivityLogActions.SalaryChanged,
-            $"Registrerede løn for {user.Username} fra {dto.ValidFrom:dd.MM.yyyy}: {row.MonthlySalary:0.00} kr./md.");
-        transaction.Commit();
-
-        return new SalaryDTO(row.Id, row.ValidFrom, row.MonthlySalary);
     }
 
     // The account can no longer log in, and an employee stops earning holiday from today.
@@ -149,7 +111,7 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         return Summary(user);
     }
 
-    // The account can log in again. Work hours are not restored: the admin registers new ones.
+    // The account can log in again. Work hours are not restored the admin registers new ones.
     public AdminUserDTO Activate(string userId, string adminId)
     {
         var user = FindUser(userId);
@@ -168,8 +130,6 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
     }
 
     // helpers
-
-    // Danish role names for the log
     public static string RoleName(UserRole role) => role switch
     {
         UserRole.User => "Medarbejder",
@@ -178,7 +138,6 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         _ => role.ToString()
     };
 
-    // The row that applies on a date: the newest ValidFrom on or before it (latest created wins on the same day)
     public static T? CurrentOf<T>(IEnumerable<T> rows, Func<T, DateOnly> validFrom, Func<T, DateTime> createdAt,
         DateOnly date) where T : class
         => rows.Where(r => validFrom(r) <= date)
@@ -202,18 +161,16 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
     {
         var today = Today();
         return ToDTO(user,
-            CurrentOf(db.WorkHours.Where(h => h.UserId == user.UserId).ToList(), h => h.ValidFrom, h => h.CreatedAt, today),
-            CurrentOf(db.Salaries.Where(s => s.UserId == user.UserId).ToList(), s => s.ValidFrom, s => s.CreatedAt, today));
+            CurrentOf(db.WorkHours.Where(h => h.UserId == user.UserId).ToList(), h => h.ValidFrom, h => h.CreatedAt, today));
     }
 
-    private static AdminUserDTO ToDTO(User user, WorkHour? hours, Salary? salary)
+    private static AdminUserDTO ToDTO(User user, WorkHour? hours)
         => new(
             user.UserId,
             user.Username,
             new RoleDTO { Id = user.Role, Name = user.Role.ToString() },
             user.IsActive,
-            hours is null ? null : HolidayService.WeeklyHours(hours),
-            salary?.MonthlySalary);
+            hours is null ? null : HolidayService.WeeklyHours(hours));
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 }

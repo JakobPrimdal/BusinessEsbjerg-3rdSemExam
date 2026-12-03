@@ -46,5 +46,4 @@ public static class ActivityLogActions
     public const string UserRoleChanged = "user.role-changed";
     public const string UserDeactivated = "user.deactivated";
     public const string UserActivated = "user.activated";
-    public const string SalaryChanged = "salary.changed";
 }

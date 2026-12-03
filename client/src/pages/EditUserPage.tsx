@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
-import type { AdminUserDTO, AdminUserDetailDTO, SalaryDTO, WorkHourDTO } from "@/api/Api";
+import type { AdminUserDTO, AdminUserDetailDTO, WorkHourDTO } from "@/api/Api";
 import { api } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { formatDate, todayIso } from "@/holiday/balance";
@@ -11,12 +11,10 @@ import {
     adminErrorMessage,
     currentOf,
     formatDayHours,
-    formatSalary,
     formatWeeklyHours,
     isEmployee,
     roleLabel,
     validateHours,
-    validateSalary,
     type WeekHours,
 } from "@/admin/users";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -37,7 +35,7 @@ export function EditUserPage() {
     const [detail, setDetail] = useState<AdminUserDetailDTO | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(
-        justCreated ? "Brugeren er oprettet. Registrér arbejdstid og løn, hvis det er en medarbejder." : null,
+        justCreated ? "Brugeren er oprettet. Registrér arbejdstid, hvis det er en medarbejder." : null,
     );
 
     const load = useCallback(async () => {
@@ -96,13 +94,10 @@ export function EditUserPage() {
                     <RoleSection user={user} isMe={isMe} onSaved={saved} />
 
                     {isEmployee(user.role) ? (
-                        <>
-                            <HoursSection userId={userId} rows={detail.workHours ?? []} onSaved={saved} />
-                            <SalarySection userId={userId} rows={detail.salaries ?? []} onSaved={saved} />
-                        </>
+                        <HoursSection userId={userId} rows={detail.workHours ?? []} onSaved={saved} />
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            Arbejdstid og løn registreres kun for medarbejdere.
+                            Arbejdstid registreres kun for medarbejdere.
                         </p>
                     )}
 
@@ -290,101 +285,6 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
                                         </TableCell>
                                     ))}
                                     <TableCell className="text-right">{formatWeeklyHours(r.weeklyHours)}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                )}
-            </CardContent>
-        </Card>
-    );
-}
-
-function SalarySection({ userId, rows, onSaved }: SectionProps & { userId: string; rows: SalaryDTO[] }) {
-    const today = todayIso();
-    const current = currentOf(rows, today);
-    const [validFrom, setValidFrom] = useState(today);
-    const [amount, setAmount] = useState(current ? String(current.monthlySalary) : "");
-    const [error, setError] = useState<string | null>(null);
-    const [busy, setBusy] = useState(false);
-
-    async function onSubmit(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        setError(null);
-        const invalid = validateSalary(amount);
-        if (invalid) {
-            setError(invalid);
-            return;
-        }
-
-        setBusy(true);
-        try {
-            const { data } = await api.userAdmin.userAdminSetSalary(userId, {
-                validFrom,
-                monthlySalary: Number(amount),
-            });
-            await onSaved(`Lønnen er gemt: ${formatSalary(data.monthlySalary)} fra ${formatDate(data.validFrom)}.`);
-        } catch (err) {
-            setError(adminErrorMessage(err));
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Løn</CardTitle>
-                <CardDescription>
-                    Nu: {formatSalary(current?.monthlySalary)} pr. måned. En ændring gælder fra den valgte dato.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-                    <div className="grid gap-2">
-                        <Label htmlFor="salary">Månedsløn (kr.)</Label>
-                        <Input
-                            id="salary"
-                            type="number"
-                            min={1}
-                            step={0.01}
-                            className="w-40"
-                            value={amount}
-                            onChange={e => setAmount(e.target.value)}
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="salary-from">Gælder fra</Label>
-                        <Input
-                            id="salary-from"
-                            type="date"
-                            value={validFrom}
-                            onChange={e => setValidFrom(e.target.value)}
-                            required
-                        />
-                    </div>
-                    <Button type="submit" disabled={busy || !validFrom}>
-                        {busy ? "Gemmer..." : "Gem løn"}
-                    </Button>
-                </form>
-                {error && (
-                    <Alert variant="destructive">
-                        <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                )}
-                {rows.length > 0 && (
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Gælder fra</TableHead>
-                                <TableHead className="text-right">Månedsløn</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {rows.map(r => (
-                                <TableRow key={r.id}>
-                                    <TableCell>{formatDate(r.validFrom)}</TableCell>
-                                    <TableCell className="text-right">{formatSalary(r.monthlySalary)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

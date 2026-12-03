@@ -1,19 +1,17 @@
 ﻿namespace Service.DTOs;
 
-// One row in the admin's user list. Hours and salary are the ones that apply today (null if none).
+// One row in the admin's user list. Hours are the ones that apply today (null if none).
 public record AdminUserDTO(
     string UserId,
     string Username,
     RoleDTO Role,
     bool IsActive,
-    decimal? WeeklyHours,
-    decimal? MonthlySalary);
+    decimal? WeeklyHours);
 
-// One user with the full history of work hours and salary, newest first
+// One user with the full history of work hours, newest first
 public record AdminUserDetailDTO(
     AdminUserDTO User,
-    List<WorkHourDTO> WorkHours,
-    List<SalaryDTO> Salaries);
+    List<WorkHourDTO> WorkHours);
 
 public record WorkHourDTO(
     Guid Id,
@@ -25,11 +23,4 @@ public record WorkHourDTO(
     decimal FriHours,
     decimal WeeklyHours);
 
-public record SalaryDTO(
-    Guid Id,
-    DateOnly ValidFrom,
-    decimal MonthlySalary);
-
 public record ChangeRoleDTO(string Role);   // the enum name
-
-public record SetSalaryDTO(DateOnly ValidFrom, decimal MonthlySalary);

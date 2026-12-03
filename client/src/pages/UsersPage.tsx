@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import type { AdminUserDTO } from "@/api/Api";
 import { api } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
-import { adminErrorMessage, formatSalary, formatWeeklyHours, roleLabel } from "@/admin/users";
+import { adminErrorMessage, formatWeeklyHours, roleLabel } from "@/admin/users";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,6 @@ export function UsersPage() {
                                 <TableHead>Rolle</TableHead>
                                 <TableHead>Status</TableHead>
                                 <TableHead className="text-right">Arbejdstid</TableHead>
-                                <TableHead className="text-right">Månedsløn</TableHead>
                                 <TableHead />
                             </TableRow>
                         </TableHeader>
@@ -72,7 +71,6 @@ export function UsersPage() {
                                         {u.isActive ? <Badge>Aktiv</Badge> : <Badge variant="outline">Deaktiveret</Badge>}
                                     </TableCell>
                                     <TableCell className="text-right">{formatWeeklyHours(u.weeklyHours)}</TableCell>
-                                    <TableCell className="text-right">{formatSalary(u.monthlySalary)}</TableCell>
                                     <TableCell className="text-right">
                                         <Button asChild variant="outline" size="sm">
                                             <Link to={`/admin/brugere/${u.userId}`}>Rediger</Link>
