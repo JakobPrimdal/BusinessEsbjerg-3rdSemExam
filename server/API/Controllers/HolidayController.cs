@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
-using Infrastructure.Entities;
-using Infrastructure.Entities.Enums; // ADDED
+using Infrastructure.Entities.Enums; 
+using Infrastructure.Entities; 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -127,8 +127,15 @@ public class HolidayController(
         return closedDayService.ToggleIsDeleted(id, CurrentUserId());
     }
 
+    
     // Helpers
+    
 
+    [Authorize(Roles = "Accountant")]
+    [HttpGet("holiday/" + nameof(GetExpiredHoliday))]
+    public List<ExpiredHolidayDTO> GetExpiredHoliday()
+        => holidayService.GetExpiredHoliday();
+    
     private string CurrentUserId()
         => HttpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
 }

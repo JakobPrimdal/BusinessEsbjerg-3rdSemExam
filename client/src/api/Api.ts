@@ -296,6 +296,17 @@ export interface ClosedDayRequestDTO {
   recurringUntil?: string | null;
 }
 
+export interface ExpiredHolidayDTO {
+  username?: string;
+  holidayType?: string;
+  /** @format date */
+  usageStart?: string;
+  /** @format date */
+  usageEnd?: string;
+  /** @format decimal */
+  hours?: number;
+}
+
 export interface HolidayRuleSetResponseDTO {
   /** @format guid */
   id?: string;
@@ -1259,6 +1270,23 @@ export class Api<
         path: `/holiday/ToggleDelete`,
         method: "POST",
         query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayGetExpiredHoliday
+     * @request GET:/holiday/GetExpiredHoliday
+     * @secure
+     */
+    holidayGetExpiredHoliday: (params: RequestParams = {}) =>
+      this.request<ExpiredHolidayDTO[], any>({
+        path: `/holiday/GetExpiredHoliday`,
+        method: "GET",
         secure: true,
         format: "json",
         ...params,

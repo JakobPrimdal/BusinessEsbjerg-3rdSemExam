@@ -48,8 +48,15 @@ export function Header() {
                         <NavLink to="/lukkedage" className={navClass}>
                             Lukkedage
                         </NavLink>
+
+                        {isAccountant && (
+                            <NavLink to="/ferie/udloebet" className={navClass}>
+                                Udløbet ferie
+                            </NavLink>
+                        )}
                     </nav>
                 )}
+                
                 {isAdmin && (
                     <nav className="flex items-center gap-4 text-sm">
                         <NavLink to="/admin/brugere" className={navClass}>
