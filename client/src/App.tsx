@@ -15,7 +15,7 @@ import { ActivityLogPage } from "@/pages/ActivityLogPage";
 import {MyRequestsPage} from "@/pages/MyRequestPage.tsx";
 import {CancellationRequestsPage} from "@/pages/CancellationRequestPage.tsx";
 import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
-
+import { ExpiredHolidayPage } from "@/pages/ExpiredHolidayPage";
 export function App() {
   return (
     <BrowserRouter>
@@ -73,6 +73,15 @@ export function App() {
                         </RequireRole>
                     }
                 />
+                <Route
+                    path="/ferie/udloebet"
+                    element={
+                        <RequireRole role={UserRole.Accountant}>
+                            <ExpiredHolidayPage />
+                        </RequireRole>
+                    }
+                />
+                
               <Route
                 path="/admin/brugere"
                 element={

@@ -21,6 +21,7 @@ const ACTION_LABELS: Record<string, string> = {
     "closedday.created": "Lukkedag oprettet",
     "closedday.updated": "Lukkedag opdateret",
     "closedday.toggled": "Lukkedag slettet/gendannet",
+    "holiday.expired": "Ferie udløbet",
 };
 
 // Unknown codes are shown as they are, so a new action is visible before it gets a label

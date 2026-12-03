@@ -43,4 +43,6 @@ public static class ActivityLogActions
     public const string ClosedDayCreated = "closedday.created";
     public const string ClosedDayUpdated = "closedday.updated";
     public const string ClosedDayToggled = "closedday.toggled";
+    public const string HolidayExpired = "holiday.expired";
+    
 }

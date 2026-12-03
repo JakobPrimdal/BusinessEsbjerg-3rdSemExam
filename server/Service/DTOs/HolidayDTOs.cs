@@ -33,3 +33,10 @@ public record CreateWorkHourDTO(
     decimal FriHours,
     decimal SatHours,
     decimal SunHours);
+    
+public record ExpiredHolidayDTO(
+    string Username,
+    string HolidayType,
+    DateOnly UsageStart,
+    DateOnly UsageEnd,
+    decimal Hours);

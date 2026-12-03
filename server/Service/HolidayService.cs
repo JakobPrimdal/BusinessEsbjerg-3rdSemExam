@@ -14,7 +14,8 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     public const string EarnedType = "earned";     // + holiday earned in a month (the monthly job)
     public const string UsageType = "usage";       // - holiday taken: written when a request is approved
     public const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)
-
+    public const string ExpiredType = "expired"; 
+    public const string ClosedStatus = "closed"; 
     public const string Weeks1To5 = "weeks_1_5";
     public const string Week6 = "week_6";
     
@@ -302,6 +303,63 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             ? earning.Week6Hours
             : earning.Weeks1To5Hours;
     }
+    
+     public int ExpireUnusedHoliday(DateOnly today)
+    {
+        var endedAccounts = db.HolidayAccounts
+            .Where(a => a.Status == "open" && a.UsageEnd < today)
+            .ToList();
+
+        foreach (var account in endedAccounts)
+        {
+            var hoursLeft = db.HolidayTransactions
+                .Where(t => t.HolidayAccountId == account.Id)
+                .Select(t => t.Hours)
+                .ToList()
+                .Sum();
+            
+            using var transaction = db.BeginTransaction();
+
+            if (hoursLeft > 0)
+            {
+                db.Insert(new HolidayTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    HolidayAccountId = account.Id,
+                    UserId = account.UserId,
+                    Type = ExpiredType,
+                    Hours = -hoursLeft,
+                    TransactionDate = account.UsageEnd,
+                    Reason = $"Expired {account.UsageEnd:yyyy-MM-dd}",
+                    CreatedAt = clock.GetUtcNow().UtcDateTime
+                });
+
+                activityLog.Log(null, ActivityLogActions.HolidayExpired,
+                    $"{hoursLeft:0.##} timer udløbet for {UsernameOf(account.UserId)} ({account.UsageStart:dd.MM.yyyy}–{account.UsageEnd:dd.MM.yyyy})");
+            }
+
+            db.HolidayAccounts
+                .Where(a => a.Id == account.Id)
+                .Set(a => a.Status, ClosedStatus)
+                .Update();
+
+            transaction.Commit();
+        }
+
+        return endedAccounts.Count;
+    }
+    
+    public List<ExpiredHolidayDTO> GetExpiredHoliday()
+        => (from t in db.HolidayTransactions
+            join a in db.HolidayAccounts on t.HolidayAccountId equals a.Id
+            join u in db.Users on t.UserId equals u.UserId
+            where t.Type == ExpiredType
+            orderby t.TransactionDate descending
+            select new { u.Username, a.HolidayType, a.UsageStart, a.UsageEnd, t.Hours })
+            .ToList()
+            .Select(x => new ExpiredHolidayDTO(x.Username, x.HolidayType, x.UsageStart, x.UsageEnd, -x.Hours))
+            .ToList();
+
 
     public HolidayBalanceDTO GetBalance(string userId)
     {
