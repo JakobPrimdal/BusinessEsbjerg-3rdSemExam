@@ -126,15 +126,18 @@ public class HolidayController(
     {
         return closedDayService.ToggleIsDeleted(id, CurrentUserId());
     }
-
     
     // Helpers
     
-
     [Authorize(Roles = "Accountant")]
     [HttpGet("holiday/" + nameof(GetExpiredHoliday))]
     public List<ExpiredHolidayDTO> GetExpiredHoliday()
         => holidayService.GetExpiredHoliday();
+    
+    [Authorize(Roles = "Accountant")]
+    [HttpGet("holiday/" + nameof(GetExpiringHoliday))]
+    public List<ExpiringHolidayDTO> GetExpiringHoliday()
+        => holidayService.GetExpiringHoliday();
     
     private string CurrentUserId()
         => HttpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;

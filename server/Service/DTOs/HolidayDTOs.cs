@@ -40,3 +40,10 @@ public record ExpiredHolidayDTO(
     DateOnly UsageStart,
     DateOnly UsageEnd,
     decimal Hours);
+    
+public record ExpiringHolidayDTO(
+    string Username,
+    string HolidayType,
+    DateOnly Deadline,
+    decimal HoursLeft,
+    int DaysLeft);
