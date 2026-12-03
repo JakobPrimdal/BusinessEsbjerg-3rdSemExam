@@ -7,9 +7,14 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class AuthService (ILoginDb db,ITokenService tokenService,IPasswordHasher passwordHasher) : IAuthService
+public class AuthService(
+    ILoginDb db,
+    ITokenService tokenService,
+    IPasswordHasher passwordHasher,
+    IActivityLogService activityLog) : IAuthService
 {
-    public async Task<UserDTO> Register(RegisterRequestDTO dto)
+    // createdBy is the admin creating the user, so the activity log shows who did it
+    public async Task<UserDTO> Register(RegisterRequestDTO dto, string? createdBy = null)
     {
         var username = (dto.Username ?? "").Trim().ToLowerInvariant();
         var password = dto.Password ?? "";
@@ -39,12 +44,14 @@ public class AuthService (ILoginDb db,ITokenService tokenService,IPasswordHasher
             UserId = Guid.NewGuid().ToString(),             
             Username = dto.Username.Trim(),
             PasswordHash = passwordHasher.HashAndSaltPassword(password),
-            Role = RoleToEnum(dto.Role),
+            Role = role,
             IsActive = true
         };
 
-        // save user
+        // save user, then log it (only reached when the save worked)
         await db.AddUserAsync(user);
+        activityLog.Log(createdBy, ActivityLogActions.UserCreated,
+            $"Oprettede brugeren {user.Username} ({UserAdminService.RoleName(user.Role)})");
         
         return UserToUserDTO(user);
     }

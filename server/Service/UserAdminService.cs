@@ -77,6 +77,8 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         var oldRole = user.Role;
         using var transaction = db.BeginTransaction();
         db.Users.Where(u => u.UserId == userId).Set(u => u.Role, newRole).Update();
+        activityLog.Log(adminId, ActivityLogActions.UserRoleChanged,
+            $"Ændrede rollen for {user.Username} fra {RoleName(oldRole)} til {RoleName(newRole)}");
         transaction.Commit();
 
         user.Role = newRole;
@@ -102,6 +104,8 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
 
         using var transaction = db.BeginTransaction();
         db.Insert(row);
+        activityLog.Log(adminId, ActivityLogActions.SalaryChanged,
+            $"Registrerede løn for {user.Username} fra {dto.ValidFrom:dd.MM.yyyy}: {row.MonthlySalary:0.00} kr./md.");
         transaction.Commit();
 
         return new SalaryDTO(row.Id, row.ValidFrom, row.MonthlySalary);
@@ -138,6 +142,7 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
             });
         }
 
+        activityLog.Log(adminId, ActivityLogActions.UserDeactivated, $"Deaktiverede brugeren {user.Username}");
         transaction.Commit();
 
         user.IsActive = false;
@@ -155,6 +160,7 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
 
         using var transaction = db.BeginTransaction();
         db.Users.Where(u => u.UserId == userId).Set(u => u.IsActive, true).Update();
+        activityLog.Log(adminId, ActivityLogActions.UserActivated, $"Genaktiverede brugeren {user.Username}");
         transaction.Commit();
 
         user.IsActive = true;

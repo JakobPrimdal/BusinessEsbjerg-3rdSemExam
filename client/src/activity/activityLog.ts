@@ -21,11 +21,15 @@ const ACTION_LABELS: Record<string, string> = {
     "closedday.created": "Lukkedag oprettet",
     "closedday.updated": "Lukkedag opdateret",
     "closedday.toggled": "Lukkedag slettet/gendannet",
+    "user.role-changed": "Rolle ændret",
+    "user.deactivated": "Bruger deaktiveret",
+    "user.activated": "Bruger genaktiveret",
+    "salary.changed": "Løn registreret",
 };
 
 // Unknown codes are shown as they are, so a new action is visible before it gets a label
 export function actionLabel(action?: string): string {
-    if (!action) return "–";
+    if (!action) return "-";
     return ACTION_LABELS[action] ?? action;
 }
 
@@ -75,7 +79,7 @@ const timeFormat = new Intl.DateTimeFormat("da-DK", { timeStyle: "short" });
 
 // UTC time from the API -> Danish date and time, e.g. "25.11.2026 14.05"
 export function formatDateTime(iso?: string): string {
-    if (!iso) return "–";
+    if (!iso) return "-";
     const date = new Date(iso);
     return `${dateFormat.format(date)} ${timeFormat.format(date)}`;
 }
