@@ -24,7 +24,6 @@ const ACTION_LABELS: Record<string, string> = {
     "user.role-changed": "Rolle ændret",
     "user.deactivated": "Bruger deaktiveret",
     "user.activated": "Bruger genaktiveret",
-    "salary.changed": "Løn registreret",
     "holiday.expired": "Ferie udløbet",
 };
 

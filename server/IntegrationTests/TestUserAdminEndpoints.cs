@@ -119,21 +119,7 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
         var json = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Du kan ikke ændre rolle på eller deaktivere din egen konto", json.GetProperty("detail").GetString());
     }
-
-    [Fact]
-    public async Task SetSalary_AsAdmin_ShowsInTheUserDetails()
-    {
-        var admin = await AdminAsync();
-        var (user, _) = await CreateAndLoginAsync();
-
-        var response = await admin.PostAsJsonAsync($"/users/SetSalary/{user.UserId}",
-            new SetSalaryDTO(new DateOnly(2026, 1, 1), 31500m));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        var detail = await admin.GetFromJsonAsync<AdminUserDetailDTO>($"/users/GetUser/{user.UserId}");
-        Assert.Equal(31500m, Assert.Single(detail!.Salaries).MonthlySalary);
-    }
-
+    
     // helpers
 
     private async Task<HttpClient> AdminAsync()

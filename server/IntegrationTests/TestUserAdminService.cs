@@ -33,7 +33,6 @@ public class TestUserAdminService : IDisposable
         _db.CreateTable<User>();
         _db.CreateTable<HolidayRuleSet>();
         _db.CreateTable<WorkHour>();
-        _db.CreateTable<Salary>();
         _db.CreateTable<HolidayAccount>();
         _db.CreateTable<HolidayTransaction>();
         _db.CreateTable<HolidayRequest>();
@@ -58,13 +57,12 @@ public class TestUserAdminService : IDisposable
     // GetUsers
 
     [Fact]
-    public void GetUsers_ActiveFirst_WithTodaysHoursAndSalary()
+    public void GetUsers_ActiveFirst_WithTodaysHours()
     {
         var anna = CreateUser("anna");
         var bo = CreateUser("bo");
         AddHours(anna, new DateOnly(2026, 1, 1), 7.4m);
         AddHours(anna, new DateOnly(2027, 1, 1), 6m);        // starts later, not today's
-        _sut.SetSalary(anna, new SetSalaryDTO(new DateOnly(2026, 1, 1), 30000m), _adminId);
         _sut.Deactivate(bo, _adminId);
 
         var users = _sut.GetUsers();
@@ -72,7 +70,6 @@ public class TestUserAdminService : IDisposable
         Assert.Equal(["admin", "anna", "bo"], users.Select(u => u.Username));
         var annaRow = users.Single(u => u.Username == "anna");
         Assert.Equal(37m, annaRow.WeeklyHours);
-        Assert.Equal(30000m, annaRow.MonthlySalary);
         Assert.False(users.Single(u => u.Username == "bo").IsActive);
     }
 
@@ -139,44 +136,7 @@ public class TestUserAdminService : IDisposable
 
         Assert.Empty(_db.ActivityLogs.ToList());
     }
-
-    // SetSalary
-
-    [Fact]
-    public void SetSalary_AddsARowWithoutChangingOldOnes()
-    {
-        var anna = CreateUser("anna");
-        _sut.SetSalary(anna, new SetSalaryDTO(new DateOnly(2026, 1, 1), 30000m), _adminId);
-
-        _sut.SetSalary(anna, new SetSalaryDTO(new DateOnly(2026, 7, 1), 32000.555m), _adminId);
-
-        var detail = _sut.GetUser(anna);
-        Assert.Equal([32000.56m, 30000m], detail.Salaries.Select(s => s.MonthlySalary)); // newest first, rounded
-        Assert.Equal(32000.56m, detail.User.MonthlySalary);
-        Assert.Equal(2, _db.ActivityLogs.Count(l => l.Action == ActivityLogActions.SalaryChanged));
-    }
-
-    [Fact]
-    public void SetSalary_NotAnEmployee_IsRefused()
-    {
-        var ex = Assert.Throws<BadRequestException>(() =>
-            _sut.SetSalary(_adminId, new SetSalaryDTO(Today, 40000m), _adminId));
-        Assert.Equal(UserAdminService.EmployeeOnlyError, ex.Message);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-5)]
-    [InlineData(1_000_001)]
-    public void SetSalary_OutOfRange_IsRefused(decimal amount)
-    {
-        var anna = CreateUser("anna");
-
-        var ex = Assert.Throws<BadRequestException>(() =>
-            _sut.SetSalary(anna, new SetSalaryDTO(Today, amount), _adminId));
-        Assert.Equal(UserAdminService.SalaryRangeError, ex.Message);
-    }
-
+    
     // Deactivate
 
     [Fact]

@@ -51,19 +51,7 @@ export function validateHours(hours: WeekHours): string | null {
     return null;
 }
 
-export function validateSalary(amount: string): string | null {
-    const value = Number(amount);
-    if (amount.trim() === "" || Number.isNaN(value)) return "Udfyld månedslønnen";
-    if (value < 1 || value > 1_000_000) return "Månedslønnen skal være mellem 1 og 1.000.000 kr.";
-    return null;
-}
-
-const kroner = new Intl.NumberFormat("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const decimal = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 2 });
-
-export function formatSalary(amount?: number | null): string {
-    return amount == null ? "-" : `${kroner.format(amount)} kr.`;
-}
 
 export function formatWeeklyHours(hours?: number | null): string {
     return hours == null ? "-" : `${decimal.format(hours)} t/uge`;

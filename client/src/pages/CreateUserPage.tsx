@@ -41,7 +41,7 @@ export function CreateUserPage() {
     setBusy(true);
     try {
       const { data } = await api.auth.authRegister({ username: name, password, role });
-      // Go straight on to work hours and salary for the new user
+      // Go straight on to work hours for the new user
       navigate(`/admin/brugere/${data.userId}`, { state: { created: true } });
     } catch (err) {
       setError(errorMessage(err));

@@ -24,10 +24,6 @@ public class UserAdminController(IUserAdminService userAdminService) : Controlle
     public AdminUserDTO ChangeRole(string userId, [FromBody] ChangeRoleDTO dto)
         => userAdminService.ChangeRole(userId, dto.Role, CurrentUserId());
 
-    [HttpPost("users/" + nameof(SetSalary) + "/{userId}")]
-    public SalaryDTO SetSalary(string userId, [FromBody] SetSalaryDTO dto)
-        => userAdminService.SetSalary(userId, dto, CurrentUserId());
-
     [HttpPost("users/" + nameof(Deactivate) + "/{userId}")]
     public AdminUserDTO Deactivate(string userId)
         => userAdminService.Deactivate(userId, CurrentUserId());
