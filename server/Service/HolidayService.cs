@@ -18,6 +18,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     public const string ClosedStatus = "closed"; 
     public const string Weeks1To5 = "weeks_1_5";
     public const string Week6 = "week_6";
+    public const int ExpiryWarningMonths = 3;
     
     // Notice periods for holiday requests
     public const string NoticeMainHolidayMonthsKey = "notice_main_holiday_months";
@@ -360,6 +361,35 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             .Select(x => new ExpiredHolidayDTO(x.Username, x.HolidayType, x.UsageStart, x.UsageEnd, -x.Hours))
             .ToList();
 
+    public List<ExpiringHolidayDTO> GetExpiringHoliday()
+    {
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var warnUntil = today.AddMonths(ExpiryWarningMonths);
+
+        var accounts = (from a in db.HolidayAccounts
+                join u in db.Users on a.UserId equals u.UserId
+                where a.Status == "open" && a.UsageEnd >= today && a.UsageEnd <= warnUntil
+                select new { a.Id, u.Username, a.HolidayType, a.UsageEnd })
+            .ToList();
+
+        var result = new List<ExpiringHolidayDTO>();
+        foreach (var account in accounts)
+        {
+            var hoursLeft = db.HolidayTransactions
+                .Where(t => t.HolidayAccountId == account.Id)
+                .Select(t => t.Hours)
+                .ToList()
+                .Sum();
+
+            if (hoursLeft > 0)
+            {
+                var daysLeft = account.UsageEnd.DayNumber - today.DayNumber;
+                result.Add(new ExpiringHolidayDTO(account.Username, account.HolidayType, account.UsageEnd, hoursLeft, daysLeft));
+            }
+        }
+
+        return result.OrderBy(r => r.Deadline).ToList(); // the nearest deadline first
+    }
 
     public HolidayBalanceDTO GetBalance(string userId)
     {

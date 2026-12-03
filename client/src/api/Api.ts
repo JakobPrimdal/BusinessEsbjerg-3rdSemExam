@@ -307,6 +307,17 @@ export interface ExpiredHolidayDTO {
   hours?: number;
 }
 
+export interface ExpiringHolidayDTO {
+  username?: string;
+  holidayType?: string;
+  /** @format date */
+  deadline?: string;
+  /** @format decimal */
+  hoursLeft?: number;
+  /** @format int32 */
+  daysLeft?: number;
+}
+
 export interface HolidayRuleSetResponseDTO {
   /** @format guid */
   id?: string;
@@ -1286,6 +1297,23 @@ export class Api<
     holidayGetExpiredHoliday: (params: RequestParams = {}) =>
       this.request<ExpiredHolidayDTO[], any>({
         path: `/holiday/GetExpiredHoliday`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayGetExpiringHoliday
+     * @request GET:/holiday/GetExpiringHoliday
+     * @secure
+     */
+    holidayGetExpiringHoliday: (params: RequestParams = {}) =>
+      this.request<ExpiringHolidayDTO[], any>({
+        path: `/holiday/GetExpiringHoliday`,
         method: "GET",
         secure: true,
         format: "json",

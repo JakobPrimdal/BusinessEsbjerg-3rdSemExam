@@ -48,7 +48,12 @@ export function Header() {
                         <NavLink to="/lukkedage" className={navClass}>
                             Lukkedage
                         </NavLink>
-
+                        {isAccountant && (
+                            <NavLink to="/ferie/udloeber-snart" className={navClass}>
+                                Udløber snart
+                            </NavLink>
+                        )}
+                        
                         {isAccountant && (
                             <NavLink to="/ferie/udloebet" className={navClass}>
                                 Udløbet ferie

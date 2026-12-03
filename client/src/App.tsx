@@ -17,7 +17,11 @@ import {CancellationRequestsPage} from "@/pages/CancellationRequestPage.tsx";
 import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
 import { UsersPage } from "@/pages/UsersPage";
 import { EditUserPage } from "@/pages/EditUserPage";
-import { ExpiredHolidayPage } from "@/pages/ExpiredHolidayPage";
+import { ExpiringHolidayPage} from "@/pages/ExpiredHolidayPage";
+
+function ExpiredHolidayPage() {
+    return null;
+}
 
 export function App() {
   return (
@@ -84,7 +88,14 @@ export function App() {
                         </RequireRole>
                     }
                 />
-                
+                <Route
+                    path="/ferie/udloeber-snart"
+                    element={
+                        <RequireRole role={UserRole.Accountant}>
+                            <ExpiringHolidayPage />
+                        </RequireRole>
+                    }
+                />
               <Route
                 path="/admin/brugere"
                 element={
