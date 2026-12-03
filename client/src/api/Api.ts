@@ -467,6 +467,62 @@ export interface HolidayRuleSetRequestDTO {
   otherHolidayNoticePeriodMonths?: number;
 }
 
+export interface AdminUserDTO {
+  userId?: string;
+  username?: string;
+  role?: RoleDTO;
+  isActive?: boolean;
+  /** @format decimal */
+  weeklyHours?: number | null;
+  /** @format decimal */
+  monthlySalary?: number | null;
+}
+
+export interface AdminUserDetailDTO {
+  user?: AdminUserDTO;
+  workHours?: WorkHourDTO[];
+  salaries?: SalaryDTO[];
+}
+
+export interface WorkHourDTO {
+  /** @format guid */
+  id?: string;
+  /** @format date */
+  validFrom?: string;
+  /** @format decimal */
+  monHours?: number;
+  /** @format decimal */
+  tueHours?: number;
+  /** @format decimal */
+  wedHours?: number;
+  /** @format decimal */
+  thuHours?: number;
+  /** @format decimal */
+  friHours?: number;
+  /** @format decimal */
+  weeklyHours?: number;
+}
+
+export interface SalaryDTO {
+  /** @format guid */
+  id?: string;
+  /** @format date */
+  validFrom?: string;
+  /** @format decimal */
+  monthlySalary?: number;
+}
+
+export interface ChangeRoleDTO {
+  role?: string;
+}
+
+export interface SetSalaryDTO {
+  /** @format date */
+  validFrom?: string;
+  /** @format decimal */
+  monthlySalary?: number;
+}
+
 export type QueryParamsType = Record<string | number, any>;
 export type ResponseFormat = keyof Omit<Body, "body" | "bodyUsed">;
 
@@ -1145,13 +1201,11 @@ export class Api<
      * @tags Holiday
      * @name HolidayGetClosedDays
      * @request GET:/holiday/GetClosedDays
-     * @secure
      */
     holidayGetClosedDays: (params: RequestParams = {}) =>
       this.request<ClosedDayResponseDTO[], any>({
         path: `/holiday/GetClosedDays`,
         method: "GET",
-        secure: true,
         format: "json",
         ...params,
       }),
@@ -1353,6 +1407,121 @@ export class Api<
         path: `/GetRulesById`,
         method: "GET",
         query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  userAdmin = {
+    /**
+     * No description
+     *
+     * @tags UserAdmin
+     * @name UserAdminGetUsers
+     * @request GET:/users/GetUsers
+     * @secure
+     */
+    userAdminGetUsers: (params: RequestParams = {}) =>
+      this.request<AdminUserDTO[], any>({
+        path: `/users/GetUsers`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags UserAdmin
+     * @name UserAdminGetUser
+     * @request GET:/users/GetUser/{userId}
+     * @secure
+     */
+    userAdminGetUser: (userId: string, params: RequestParams = {}) =>
+      this.request<AdminUserDetailDTO, any>({
+        path: `/users/GetUser/${userId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags UserAdmin
+     * @name UserAdminChangeRole
+     * @request POST:/users/ChangeRole/{userId}
+     * @secure
+     */
+    userAdminChangeRole: (
+      userId: string,
+      data: ChangeRoleDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<AdminUserDTO, any>({
+        path: `/users/ChangeRole/${userId}`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags UserAdmin
+     * @name UserAdminSetSalary
+     * @request POST:/users/SetSalary/{userId}
+     * @secure
+     */
+    userAdminSetSalary: (
+      userId: string,
+      data: SetSalaryDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<SalaryDTO, any>({
+        path: `/users/SetSalary/${userId}`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags UserAdmin
+     * @name UserAdminDeactivate
+     * @request POST:/users/Deactivate/{userId}
+     * @secure
+     */
+    userAdminDeactivate: (userId: string, params: RequestParams = {}) =>
+      this.request<AdminUserDTO, any>({
+        path: `/users/Deactivate/${userId}`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags UserAdmin
+     * @name UserAdminActivate
+     * @request POST:/users/Activate/{userId}
+     * @secure
+     */
+    userAdminActivate: (userId: string, params: RequestParams = {}) =>
+      this.request<AdminUserDTO, any>({
+        path: `/users/Activate/${userId}`,
+        method: "POST",
         secure: true,
         format: "json",
         ...params,

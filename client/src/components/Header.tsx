@@ -58,9 +58,6 @@ export function Header() {
                         <NavLink to="/admin/regler" className={navClass}>
                             Regler
                         </NavLink>
-                        <NavLink to="/lukkedage" className={navClass}>
-                            Lukkedage
-                        </NavLink>
                         <NavLink to="/admin/log" className={navClass}>
                             Aktivitetslog
                         </NavLink>
