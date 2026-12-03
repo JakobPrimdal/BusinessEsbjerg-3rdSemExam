@@ -15,7 +15,10 @@ import { ActivityLogPage } from "@/pages/ActivityLogPage";
 import {MyRequestsPage} from "@/pages/MyRequestPage.tsx";
 import {CancellationRequestsPage} from "@/pages/CancellationRequestPage.tsx";
 import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
+import { UsersPage } from "@/pages/UsersPage";
+import { EditUserPage } from "@/pages/EditUserPage";
 import { ExpiredHolidayPage } from "@/pages/ExpiredHolidayPage";
+
 export function App() {
   return (
     <BrowserRouter>
@@ -86,7 +89,23 @@ export function App() {
                 path="/admin/brugere"
                 element={
                   <RequireRole role={UserRole.Admin}>
+                    <UsersPage />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/admin/brugere/ny"
+                element={
+                  <RequireRole role={UserRole.Admin}>
                     <CreateUserPage />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/admin/brugere/:userId"
+                element={
+                  <RequireRole role={UserRole.Admin}>
+                    <EditUserPage />
                   </RequireRole>
                 }
               />

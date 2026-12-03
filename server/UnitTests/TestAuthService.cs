@@ -14,11 +14,12 @@ public class TestAuthService
     private readonly ILoginDb _db = Substitute.For<ILoginDb>();
     private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
     private readonly IPasswordHasher _hasher = Substitute.For<IPasswordHasher>();
+    private readonly IActivityLogService _activityLog = Substitute.For<IActivityLogService>();
     private readonly AuthService _sut;
 
     public TestAuthService()
     {
-        _sut = new AuthService(_db, _tokenService, _hasher);
+        _sut = new AuthService(_db, _tokenService, _hasher, _activityLog);
     }
 
     private static User ActiveUser() => new()
@@ -68,6 +69,16 @@ public class TestAuthService
             _sut.Register(new RegisterRequestDTO(username, password, "User")));
 
         await _db.DidNotReceive().AddUserAsync(Arg.Any<User>());
+        _activityLog.DidNotReceive().Log(Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task Register_LogsWhoCreatedTheUser()
+    {
+        await _sut.Register(new RegisterRequestDTO("alice", "password123", "User"), "admin-1");
+
+        _activityLog.Received(1).Log("admin-1", ActivityLogActions.UserCreated,
+            "Oprettede brugeren alice (Medarbejder)");
     }
 
     public static TheoryData<string, string> BoundaryCredentials => new()

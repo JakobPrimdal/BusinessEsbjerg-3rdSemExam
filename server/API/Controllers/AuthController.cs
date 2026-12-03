@@ -13,7 +13,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     [HttpPost(nameof(Register))]
     public async Task<UserDTO> Register([FromBody] RegisterRequestDTO dto)
     {
-        return await authService.Register(dto);
+        return await authService.Register(dto, CurrentUserId());
     }
 
     [HttpPost(nameof(Login))]
@@ -39,17 +39,19 @@ public class AuthController(IAuthService authService) : ControllerBase
     [HttpGet(nameof(GetMe))]
     public async Task<UserDTO> GetMe()
     {
-        var userId = HttpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
-        return await authService.GetUser(userId);
+        return await authService.GetUser(CurrentUserId());
     }
 
     [Authorize(Roles = "Admin")]
     [HttpGet(nameof(AdminCheck))]
     public string AdminCheck()
     {
-      return "You are an admin";  
+        return "You are an admin";  
     }
     
+    private string CurrentUserId()
+        => User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
+
     private static CookieOptions CookieSettings(DateTimeOffset? expires) => new()
     {
         HttpOnly = true,
