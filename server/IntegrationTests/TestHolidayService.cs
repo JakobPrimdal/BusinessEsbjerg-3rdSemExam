@@ -143,7 +143,7 @@ public class TestHolidayServiceWithDatabase : IDisposable
         _sut.ChangeWorkHours(new CreateWorkHourDTO(userId, validFrom, day, day, day, day, day));
     }
     
-    private void InsertSchedule(string userId, DateOnly validFrom, decimal hoursPerDay)
+    private void InsertSchedule(string userId, DateOnly validFrom, decimal hoursPerDay, bool isActive = true)
     {
         var day = WorkScheduleHelper.WorkDay(hoursPerDay);
         _db.Insert(new WorkHour
@@ -156,6 +156,7 @@ public class TestHolidayServiceWithDatabase : IDisposable
             WedStart = day.Start, WedEnd = day.End,
             ThuStart = day.Start, ThuEnd = day.End,
             FriStart = day.Start, FriEnd = day.End,
+            IsActive = isActive,
             CreatedAt = DateTime.UtcNow
         });
     }
@@ -559,4 +560,123 @@ public class TestHolidayServiceWithDatabase : IDisposable
     }
 
     
+    // Work schedule activation tests
+
+    [Fact]
+    public void ChangeWorkHours_ActiveScheduleWithSameValidFrom_Throws()
+    {
+        // Arrange
+        var userId = CreateUser();
+        var validFrom = new DateOnly(2026, 11, 23);
+
+        InsertSchedule(userId, validFrom, 7.4m);
+
+        var day = WorkScheduleHelper.WorkDay(5m);
+        var dto = new CreateWorkHourDTO(userId, validFrom, day, day, day, day, day);
+
+        // Act
+        var exception = Assert.Throws<BadRequestException>(() => _sut.ChangeWorkHours(dto));
+
+        // Assert
+        Assert.Contains("cannot have two work", exception.Message);
+        Assert.Equal(1, _db.WorkHours.Count(w => w.UserId == userId));
+    }
+
+    [Fact]
+    public void ChangeWorkHours_InactiveScheduleWithSameValidFrom_Succeeds()
+    {
+        // Arrange
+        var userId = CreateUser();
+        var validFrom = new DateOnly(2026, 11, 23);
+
+        InsertSchedule(userId, validFrom, 7.4m, isActive: false);
+
+        var day = WorkScheduleHelper.WorkDay(5m);
+        var dto = new CreateWorkHourDTO(userId, validFrom, day, day, day, day, day);
+
+        // Act
+        var result = _sut.ChangeWorkHours(dto);
+
+        // Assert
+        Assert.True(result.IsActive);
+
+        var schedules = _db.WorkHours
+            .Where(w => w.UserId == userId)
+            .ToList();
+
+        Assert.Equal(2, schedules.Count);
+        Assert.Single(schedules.Where(w => w.IsActive));
+        Assert.Single(schedules.Where(w => !w.IsActive));
+    }
+
+    [Fact]
+    public void ToggleWorkSchedule_ActiveSchedule_DeactivatesAndReactivates()
+    {
+        // Arrange
+        var userId = CreateUser();
+        var validFrom = new DateOnly(2026, 11, 23);
+
+        AddWorkWeek(userId, validFrom, 7.4m);
+
+        var schedule = _db.WorkHours.Single(w => w.UserId == userId);
+
+        // Act - deactivate
+        var deactivated = _sut.ToggleWorkSchedule(schedule.Id, "admin");
+
+        // Assert
+        Assert.False(deactivated.IsActive);
+        Assert.False(_db.WorkHours.Single(w => w.Id == schedule.Id).IsActive);
+
+        // Act - reactivate
+        var activated = _sut.ToggleWorkSchedule(schedule.Id, "admin");
+
+        // Assert
+        Assert.True(activated.IsActive);
+        Assert.True(_db.WorkHours.Single(w => w.Id == schedule.Id).IsActive);
+    }
+
+    [Fact]
+    public void ToggleWorkSchedule_ActivatingDuplicateDate_Throws()
+    {
+        // Arrange
+        var userId = CreateUser();
+        var validFrom = new DateOnly(2026, 11, 23);
+
+        InsertSchedule(userId, validFrom, 7.4m, isActive: true);
+        InsertSchedule(userId, validFrom, 5m, isActive: false);
+
+        var inactiveSchedule = _db.WorkHours.Single(w => w.UserId == userId && !w.IsActive);
+
+        // Act
+        var exception = Assert.Throws<BadRequestException>(() => _sut.ToggleWorkSchedule(inactiveSchedule.Id, "admin"));
+
+        // Assert
+        Assert.Contains("already has an active work schedule", exception.Message);
+
+        Assert.False(_db.WorkHours.Single(w => w.Id == inactiveSchedule.Id).IsActive);
+
+        Assert.Single(_db.WorkHours.Where(w => w.UserId == userId && w.IsActive).ToList());
+    }
+
+    [Fact]
+    public void AddMonthlyHoliday_InactiveSchedule_IsIgnored()
+    {
+        // Arrange
+        var userId = CreateUser();
+
+        InsertSchedule(userId, new DateOnly(2026, 10, 1), 7.4m, isActive: false);
+
+        // Act
+        var added = _sut.AddMonthlyHoliday(userId, new DateOnly(2026, 10, 1));
+
+        // Assert
+        Assert.False(added);
+
+        Assert.Empty(
+            _db.HolidayTransactions
+                .Where(t => t.UserId == userId &&
+                            t.Type == HolidayService.EarnedType)
+                .ToList());
+    }
+
 }
