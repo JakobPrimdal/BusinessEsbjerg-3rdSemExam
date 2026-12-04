@@ -79,21 +79,9 @@ public class HolidayRequestService(HolidayDb db, HolidayService holidayService, 
     public static WorkHour? ScheduleOn(IReadOnlyList<WorkHour> schedules, DateOnly day)
         => schedules.LastOrDefault(s => s.ValidFrom <= day);
 
-    public static decimal HoursOn(WorkHour schedule, DayOfWeek day) => day switch
-    {
-        DayOfWeek.Monday => schedule.MonHours,
-        DayOfWeek.Tuesday => schedule.TueHours,
-        DayOfWeek.Wednesday => schedule.WedHours,
-        DayOfWeek.Thursday => schedule.ThuHours,
-        DayOfWeek.Friday => schedule.FriHours,
-        _ => 0m
-    };
+    public static decimal HoursOn(WorkHour schedule, DayOfWeek day) => schedule.HoursOn(day);
 
-    public static decimal WeekHours(WorkHour schedule)
-        => HolidayService.RoundHours(
-            HoursOn(schedule, DayOfWeek.Monday) + HoursOn(schedule, DayOfWeek.Tuesday) +
-            HoursOn(schedule, DayOfWeek.Wednesday) + HoursOn(schedule, DayOfWeek.Thursday) +
-            HoursOn(schedule, DayOfWeek.Friday));
+    public static decimal WeekHours(WorkHour schedule) => HolidayService.WeeklyHours(schedule);
 
     // Mon-Fri days with hours. Full time = 5.
     public static int WorkingDaysPerWeek(WorkHour schedule)

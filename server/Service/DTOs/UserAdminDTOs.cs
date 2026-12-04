@@ -13,14 +13,4 @@ public record AdminUserDetailDTO(
     AdminUserDTO User,
     List<WorkHourDTO> WorkHours);
 
-public record WorkHourDTO(
-    Guid Id,
-    DateOnly ValidFrom,
-    decimal MonHours,
-    decimal TueHours,
-    decimal WedHours,
-    decimal ThuHours,
-    decimal FriHours,
-    decimal WeeklyHours);
-
 public record ChangeRoleDTO(string Role);   // the enum name

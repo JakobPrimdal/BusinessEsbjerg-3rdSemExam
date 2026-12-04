@@ -1,4 +1,5 @@
 ﻿using Infrastructure;
+using System.Globalization;
 using Infrastructure.Entities;
 using Infrastructure.Entities.Enums;
 using LinqToDB;
@@ -406,35 +407,56 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         
         if (!db.Users.Any(u => u.UserId == dto.UserId && u.Role == UserRole.User))
             throw new BadRequestException(EmployeeOnlyError);
-        
-        decimal[] days = [dto.MonHours, dto.TueHours, dto.WedHours, dto.ThuHours, dto.FriHours, dto.SatHours, dto.SunHours];
-        if (days.Any(h => h < 0 || h > 24))
-            throw new BadRequestException("Hours per day must be between 0 and 24");
+
+        var mon = ParseDay(dto.Mon, "Monday");
+        var tue = ParseDay(dto.Tue, "Tuesday");
+        var wed = ParseDay(dto.Wed, "Wednesday");
+        var thu = ParseDay(dto.Thu, "Thursday");
+        var fri = ParseDay(dto.Fri, "Friday");
 
         var row = new WorkHour
         {
             Id = Guid.NewGuid(),
             UserId = dto.UserId,
             ValidFrom = dto.ValidFrom,
-            MonHours = dto.MonHours,
-            TueHours = dto.TueHours,
-            WedHours = dto.WedHours,
-            ThuHours = dto.ThuHours,
-            FriHours = dto.FriHours,
-            SatHours = dto.SatHours,
-            SunHours = dto.SunHours,
+            MonStart = mon.Start, MonEnd = mon.End,
+            TueStart = tue.Start, TueEnd = tue.End,
+            WedStart = wed.Start, WedEnd = wed.End,
+            ThuStart = thu.Start, ThuEnd = thu.End,
+            FriStart = fri.Start, FriEnd = fri.End,
             CreatedAt = clock.GetUtcNow().UtcDateTime
         };
         db.Insert(row);
-       
+
         activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded,
             $"Arbejdstid for {UsernameOf(dto.UserId)} fra {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(row):0.##} timer/uge");
 
         return row;
     }
+        
+    private static (TimeOnly? Start, TimeOnly? End) ParseDay(WorkDayDTO? day, string dayName)
+    {
+        var startText = day?.Start;
+        var endText = day?.End;
+
+        if (string.IsNullOrWhiteSpace(startText) && string.IsNullOrWhiteSpace(endText))
+            return (null, null);
+
+        if (string.IsNullOrWhiteSpace(startText) || string.IsNullOrWhiteSpace(endText))
+            throw new BadRequestException(dayName + ": both start and end time are required");
+
+        if (!TimeOnly.TryParseExact(startText, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+            || !TimeOnly.TryParseExact(endText, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end))
+            throw new BadRequestException(dayName + ": times must be in the format HH:MM");
+
+        if (end <= start)
+            throw new BadRequestException(dayName + ": end time must be after start time");
+
+        return (start, end);
+    }
+    
     public string UsernameOf(string userId)
         => db.Users.Where(u => u.UserId == userId).Select(u => u.Username).FirstOrDefault() ?? userId;
-
     
     public static decimal CalculateWeeks1To5Hours(decimal weeklyHours, decimal daysPerMonth)
         => Math.Round(daysPerMonth * weeklyHours / 5m, HourDecimals, MidpointRounding.AwayFromZero);
@@ -443,7 +465,9 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         => Math.Round(fullTimeHoursPerMonth * weeklyHours / FullTimeWeeklyHours, HourDecimals, MidpointRounding.AwayFromZero);
 
     public static decimal WeeklyHours(WorkHour w)
-        => w.MonHours + w.TueHours + w.WedHours + w.ThuHours + w.FriHours + w.SatHours + w.SunHours;
+        => RoundHours(
+            w.HoursOn(DayOfWeek.Monday) + w.HoursOn(DayOfWeek.Tuesday) + w.HoursOn(DayOfWeek.Wednesday) +
+            w.HoursOn(DayOfWeek.Thursday) + w.HoursOn(DayOfWeek.Friday));
 
     public static DateOnly HolidayYearStart(DateOnly date)
         => new(date.Month >= 9 ? date.Year : date.Year - 1, 9, 1);

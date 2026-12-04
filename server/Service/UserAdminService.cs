@@ -1,4 +1,5 @@
-﻿using Infrastructure;
+﻿using System.Globalization;
+using Infrastructure;
 using Infrastructure.Entities;
 using Infrastructure.Entities.Enums;
 using LinqToDB;
@@ -43,8 +44,8 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         return new AdminUserDetailDTO(
             ToDTO(user, CurrentOf(hours, h => h.ValidFrom, h => h.CreatedAt, today)),
             hours.OrderByDescending(h => h.ValidFrom).ThenByDescending(h => h.CreatedAt)
-                .Select(h => new WorkHourDTO(h.Id, h.ValidFrom, h.MonHours, h.TueHours, h.WedHours, h.ThuHours,
-                    h.FriHours, HolidayService.WeeklyHours(h)))
+                .Select(h => new WorkHourDTO(h.Id, h.ValidFrom, Day(h.MonStart, h.MonEnd), Day(h.TueStart, h.TueEnd), Day(h.WedStart, h.WedEnd), Day(h.ThuStart, h.ThuEnd), Day(h.FriStart, h.FriEnd),
+                    HolidayService.WeeklyHours(h)))
                 .ToList());
     }
 
@@ -173,4 +174,6 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
             hours is null ? null : HolidayService.WeeklyHours(hours));
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    
+    private static WorkDayDTO Day(string? start, string? end) => new(start, end);
 }
