@@ -12,11 +12,11 @@ namespace Service;
 public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog)
 {
     public const string EarnedType = "earned";     // + holiday earned in a month (the monthly job)
-    public const string UsageType = "usage";       // - holiday taken: written when a request is approved
-    public const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)
-    public const string ExpiredType = "expired";
+    private const string UsageType = "usage";       // - holiday taken: written when a request is approved
+    private const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)
+    private const string ExpiredType = "expired";
     public const string AdjustmentType = "adjustment"; // work schedule changed: remaining days converted to the new daily hours
-    public const string ClosedStatus = "closed"; 
+    private const string ClosedStatus = "closed"; 
     public const string Weeks1To5 = "weeks_1_5";
     public const string Week6 = "week_6";
     
@@ -26,8 +26,8 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
 
     private const decimal FullTimeWeeklyHours = 37m;
     
-    public const int HourDecimals = 2;
-    public const string EmployeeOnlyError = "Work hours can only be added to employee accounts"; 
+    private const int HourDecimals = 2;
+    private const string EmployeeOnlyError = "Work hours can only be added to employee accounts"; 
     
     public static decimal RoundHours(decimal hours)
         => Math.Round(hours, HourDecimals, MidpointRounding.AwayFromZero);
@@ -515,7 +515,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         return schedule;
     }
 
-    public static decimal AverageDayHours(WorkHour w)
+    private static decimal AverageDayHours(WorkHour w)
     {
         var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday }
             .Count(d => w.HoursOn(d) > 0);
