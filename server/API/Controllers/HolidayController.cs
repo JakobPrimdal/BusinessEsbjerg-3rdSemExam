@@ -37,6 +37,18 @@ public class HolidayController(
         var row = holidayService.ChangeWorkHours(dto, CurrentUserId());
         return Ok(new { row.Id, row.UserId, row.ValidFrom });
     }
+    
+    [Authorize(Roles = "Admin, Accountant")]
+    [HttpPost("holiday/" + nameof(ToggleWorkSchedule))]
+    public IActionResult ToggleWorkSchedule(Guid id)
+    {
+        var schedule = holidayService.ToggleWorkSchedule(id, CurrentUserId());
+
+        return Ok(new
+        {
+            schedule.Id, schedule.UserId, schedule.ValidFrom, schedule.IsActive
+        });
+    }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("holiday/" + nameof(AddMonth))]
