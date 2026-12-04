@@ -1,4 +1,5 @@
-﻿using LinqToDB.Mapping;
+﻿using System.Globalization;
+using LinqToDB.Mapping;
 
 namespace Infrastructure.Entities;
 
@@ -8,16 +9,16 @@ public class WorkHour
     public string UserId { get; set; } = "";
     public DateOnly ValidFrom { get; set; }
 
-    public TimeOnly? MonStart { get; set; }
-    public TimeOnly? MonEnd { get; set; }
-    public TimeOnly? TueStart { get; set; }
-    public TimeOnly? TueEnd { get; set; }
-    public TimeOnly? WedStart { get; set; }
-    public TimeOnly? WedEnd { get; set; }
-    public TimeOnly? ThuStart { get; set; }
-    public TimeOnly? ThuEnd { get; set; }
-    public TimeOnly? FriStart { get; set; }
-    public TimeOnly? FriEnd { get; set; }
+    public string? MonStart { get; set; }
+    public string? MonEnd { get; set; }
+    public string? TueStart { get; set; }
+    public string? TueEnd { get; set; }
+    public string? WedStart { get; set; }
+    public string? WedEnd { get; set; }
+    public string? ThuStart { get; set; }
+    public string? ThuEnd { get; set; }
+    public string? FriStart { get; set; }
+    public string? FriEnd { get; set; }
 
     public DateTime CreatedAt { get; set; }
     
@@ -31,12 +32,16 @@ public class WorkHour
             DayOfWeek.Wednesday => (WedStart, WedEnd),
             DayOfWeek.Thursday => (ThuStart, ThuEnd),
             DayOfWeek.Friday => (FriStart, FriEnd),
-            _ => ((TimeOnly?)null, (TimeOnly?)null)
+            _ => ((string?)null, (string?)null)
         };
 
         if (start is null || end is null)
             return 0m;
 
-        return (decimal)(end.Value - start.Value).TotalMinutes / 60m;
+        var minutes = (ToTime(end) - ToTime(start)).TotalMinutes;
+        return (decimal)minutes / 60m;
     }
+
+    private static TimeOnly ToTime(string time)
+        => TimeOnly.ParseExact(time, "HH:mm", CultureInfo.InvariantCulture);
 }
