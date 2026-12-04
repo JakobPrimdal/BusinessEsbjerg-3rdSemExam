@@ -231,8 +231,9 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         DateOnly date)
     {
         var firstSchedule = db.WorkHours
-            .Where(w => w.UserId == userId && w.IsActive)
+            .Where(w => w.UserId == userId)
             .OrderBy(w => w.ValidFrom)
+            .ThenBy(w => w.CreatedAt)
             .FirstOrDefault();
 
         if (firstSchedule is null)
@@ -418,16 +419,13 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             throw new BadRequestException("UserId is required");
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var hasHistory = db.WorkHours.Any(w => w.UserId == dto.UserId && w.IsActive);
+        var hasHistory = db.WorkHours.Any(w => w.UserId == dto.UserId);
 
         if (hasHistory && dto.ValidFrom < today)
             throw new BadRequestException("The change can only be valid from today or later");
 
         if (hasHistory && dto.ValidFrom.DayOfWeek != DayOfWeek.Monday)
             throw new BadRequestException("A schedule change must start on a monday");
-        
-        if (db.WorkHours.Any(w => w.UserId == dto.UserId && w.ValidFrom == dto.ValidFrom && w.IsActive))
-            throw new BadRequestException("The employee already has an active work schedule with this ValidFrom date");
         
         if (db.WorkHours.Any(w => w.UserId == dto.UserId && w.ValidFrom > dto.ValidFrom && w.IsActive))
             throw new BadRequestException("A later schedule already exists for this employee");
@@ -436,7 +434,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             throw new BadRequestException("The employee has undecided holiday requests that must be decided first");
         
         if (db.WorkHours.Any(w => w.UserId == dto.UserId && w.ValidFrom == dto.ValidFrom && w.IsActive))
-            throw new BadRequestException("The employee cannot have two work schedules with the same valid from date");
+            throw new BadRequestException("An employee cannot have two work schedules with the same valid from date");
         
         EnsureUserExists(dto.UserId);
 
@@ -479,7 +477,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         if (previous is not null)
             ConvertBalances(previous, workHour, createdBy);
 
-        activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded, $"Work schedule for {UsernameOf(dto.UserId)} from {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(workHour):0.##} hours/week");
+        activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded, $"Work schedule for {UsernameOf(dto.UserId)} from {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(workHour):0.##} timer/week");
         transaction.Commit();
 
         return workHour;

@@ -24,7 +24,6 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
     {
         var today = Today();
         var users = db.Users.ToList();
-        var hours = db.WorkHours.ToList();
 
         return users
             .OrderByDescending(u => u.IsActive)
@@ -48,7 +47,7 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         var hours = db.WorkHours.Where(h => h.UserId == userId).ToList();
 
         return new AdminUserDetailDTO(
-            ToDTO(user, CurrentOf(hours, h => h.ValidFrom, h => h.CreatedAt, today)),
+            ToDTO(user, CurrentOf(hours.Where(h => h.IsActive), h => h.ValidFrom, h => h.CreatedAt, today)),
             hours.OrderByDescending(h => h.ValidFrom).ThenByDescending(h => h.CreatedAt)
                 .Select(wh => new WorkHourDTO(
                     wh.Id,
