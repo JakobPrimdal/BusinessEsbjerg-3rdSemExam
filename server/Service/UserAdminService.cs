@@ -30,7 +30,13 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
             .OrderByDescending(u => u.IsActive)
             .ThenBy(u => u.Username)
             .Select(u => ToDTO(u,
-                CurrentOf(hours.Where(h => h.UserId == u.UserId), h => h.ValidFrom, h => h.CreatedAt, today)))
+                CurrentOf(
+                    db.WorkHours
+                        .Where(h => h.UserId == u.UserId && h.IsActive)
+                        .ToList(),
+                    h => h.ValidFrom,
+                    h => h.CreatedAt,
+                    today)))
             .ToList();
     }
 
@@ -44,8 +50,16 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         return new AdminUserDetailDTO(
             ToDTO(user, CurrentOf(hours, h => h.ValidFrom, h => h.CreatedAt, today)),
             hours.OrderByDescending(h => h.ValidFrom).ThenByDescending(h => h.CreatedAt)
-                .Select(h => new WorkHourDTO(h.Id, h.ValidFrom, Day(h.MonStart, h.MonEnd), Day(h.TueStart, h.TueEnd), Day(h.WedStart, h.WedEnd), Day(h.ThuStart, h.ThuEnd), Day(h.FriStart, h.FriEnd),
-                    HolidayService.WeeklyHours(h)))
+                .Select(wh => new WorkHourDTO(
+                    wh.Id,
+                    wh.ValidFrom,
+                    Day(wh.MonStart, wh.MonEnd),
+                    Day(wh.TueStart, wh.TueEnd),
+                    Day(wh.WedStart, wh.WedEnd),
+                    Day(wh.ThuStart, wh.ThuEnd),
+                    Day(wh.FriStart, wh.FriEnd),
+                    HolidayService.WeeklyHours(wh),
+                    wh.IsActive))
                 .ToList());
     }
 
@@ -162,7 +176,13 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
     {
         var today = Today();
         return ToDTO(user,
-            CurrentOf(db.WorkHours.Where(h => h.UserId == user.UserId).ToList(), h => h.ValidFrom, h => h.CreatedAt, today));
+            CurrentOf(
+                db.WorkHours
+                    .Where(h => h.UserId == user.UserId && h.IsActive)
+                    .ToList(),
+                h => h.ValidFrom,
+                h => h.CreatedAt,
+                today));
     }
 
     private static AdminUserDTO ToDTO(User user, WorkHour? hours)

@@ -325,7 +325,7 @@ public class HolidayRequestService(HolidayDb db, HolidayService holidayService, 
     // employee's work schedules, oldest first
     public List<WorkHour> SchedulesFor(string userId)
         => db.WorkHours
-            .Where(w => w.UserId == userId)
+            .Where(w => w.UserId == userId && w.IsActive)
             .OrderBy(w => w.ValidFrom)
             .ThenBy(w => w.CreatedAt)
             .ToList();

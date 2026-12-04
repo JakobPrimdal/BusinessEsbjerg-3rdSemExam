@@ -30,6 +30,7 @@ public static class ActivityLogActions
 {
     public const string UserCreated = "user.created";
     public const string WorkHoursAdded = "workhours.added";
+    public const string WorkHoursToggled = "workhours.toggled";
     public const string MonthlyHolidayAdded = "holiday.monthly-added";
     public const string HolidayRequested = "holiday.requested";
     public const string HolidayApproved = "holiday.approved";
