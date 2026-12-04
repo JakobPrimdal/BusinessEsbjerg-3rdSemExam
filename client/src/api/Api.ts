@@ -500,6 +500,7 @@ export interface WorkHourDTO {
   fri?: WorkDayDTO;
   /** @format decimal */
   weeklyHours?: number;
+  isActive?: boolean;
 }
 
 export interface ChangeRoleDTO {
@@ -957,6 +958,29 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayToggleWorkSchedule
+     * @request POST:/holiday/ToggleWorkSchedule
+     * @secure
+     */
+    holidayToggleWorkSchedule: (
+      query?: {
+        /** @format guid */
+        id?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/holiday/ToggleWorkSchedule`,
+        method: "POST",
+        query: query,
+        secure: true,
         ...params,
       }),
 

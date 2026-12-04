@@ -180,6 +180,7 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
     const [times, setTimes] = useState(timesOf(current));
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [togglingId, setTogglingId] = useState<string | null>(null);
 
     async function onSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -214,6 +215,23 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
             setError(adminErrorMessage(err));
         } finally {
             setBusy(false);
+        }
+    }
+
+    async function toggleSchedule(id: string, isActive: boolean) {
+        setError(null);
+        setTogglingId(id);
+
+        try {
+            await api.holiday.holidayToggleWorkSchedule({ id });
+
+            await onSaved(
+                isActive ? "Arbejdstidsplanen er deaktiveret." : "Arbejdstidsplanen er genaktiveret."
+            );
+        } catch (err) {
+            setError(adminErrorMessage(err));
+        } finally {
+            setTogglingId(null);
         }
     }
 
@@ -287,6 +305,8 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
                                     </TableHead>
                                 ))}
                                 <TableHead className="text-right">I alt</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Handling</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -298,7 +318,21 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
                                             {formatDayTimes(r[day.key])}
                                         </TableCell>
                                     ))}
-                                    <TableCell className="text-right">{formatWeeklyHours(r.weeklyHours)}</TableCell>
+                                    <TableCell className="text-right">
+                                        {formatWeeklyHours(r.weeklyHours)}
+                                    </TableCell>
+
+                                    <TableCell>
+                                        {r.isActive
+                                            ? <Badge>Aktiv</Badge>
+                                            : <Badge variant="outline">Inaktiv</Badge>}
+                                    </TableCell>
+
+                                    <TableCell>
+                                        <Button size="sm" variant={r.isActive ? "destructive" : "outline"} disabled={togglingId === r.id || r.weeklyHours === 0} onClick={() => toggleSchedule(r.id!, r.isActive ?? false)}>
+                                            {togglingId === r.id ? "Gemmer..." : r.isActive ? "Deaktivér" : "Genaktivér"}
+                                        </Button>
+                                    </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

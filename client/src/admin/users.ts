@@ -38,8 +38,8 @@ export type WeekdayKey = (typeof WEEKDAYS)[number]["key"];
 export type WeekTimes = Record<WeekdayKey, { start: string; end: string }>;
 
 // The row that applies today, from a list sorted newest first
-export function currentOf<T extends { validFrom?: string }>(rows: T[], today: string): T | undefined {
-    return rows.find(r => (r.validFrom ?? "") <= today);
+export function currentOf<T extends { validFrom?: string; isActive?: boolean }>(rows: T[], today: string): T | undefined {
+    return rows.find(r => r.isActive !== false && (r.validFrom ?? "") <= today);
 }
 
 // "" = day off. Times from <input type="time"> are "HH:mm", so they compare correctly as text.

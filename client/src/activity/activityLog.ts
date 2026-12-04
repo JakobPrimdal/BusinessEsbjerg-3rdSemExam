@@ -8,6 +8,7 @@ export const ALL_USERS = "all";
 const ACTION_LABELS: Record<string, string> = {
     "user.created": "Bruger oprettet",
     "workhours.added": "Arbejdstid registreret",
+    "workhours.toggled": "Arbejdstid aktiveret/deaktiveret",
     "holiday.monthly-added": "Månedlig ferie optjent",
     "holiday.requested": "Ferie anmodet",
     "holiday.approved": "Ferie godkendt",
