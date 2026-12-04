@@ -54,6 +54,11 @@ export function Header() {
                                 Udløbet ferie
                             </NavLink>
                         )}
+                        {isAccountant && (
+                            <NavLink to="/admin/brugere" className={navClass}>
+                                Arbejdstider
+                            </NavLink>
+                        )}
                     </nav>
                 )}
                 

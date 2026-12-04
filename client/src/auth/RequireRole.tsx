@@ -4,12 +4,15 @@ import { UserRole, type UserDTO } from "@/api/Api";
 import { useAuth } from "./AuthContext";
 
 // UX only: the real protection is [Authorize] on the server.
-export function RequireRole({ role, children }: { role?: UserRole; children: ReactNode }) {
+export function RequireRole({ role, children }: { role?: UserRole | UserRole[]; children: ReactNode }) {
   const { user, loading } = useAuth();
 
   if (loading) return null;
   if (!user) return <Navigate to="/" replace />;
-  if (role !== undefined && user.role?.id !== role) return <Navigate to={homeFor(user)} replace />;
+
+  const allowed = role === undefined ? null : Array.isArray(role) ? role : [role];
+  if (allowed && (user.role?.id === undefined || !allowed.includes(user.role.id)))
+      return <Navigate to={homeFor(user)} replace />;
 
   return children;
 }

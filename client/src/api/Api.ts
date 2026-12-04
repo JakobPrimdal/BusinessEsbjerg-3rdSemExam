@@ -112,20 +112,16 @@ export interface CreateWorkHourDTO {
   userId?: string;
   /** @format date */
   validFrom?: string;
-  /** @format decimal */
-  monHours?: number;
-  /** @format decimal */
-  tueHours?: number;
-  /** @format decimal */
-  wedHours?: number;
-  /** @format decimal */
-  thuHours?: number;
-  /** @format decimal */
-  friHours?: number;
-  /** @format decimal */
-  satHours?: number;
-  /** @format decimal */
-  sunHours?: number;
+  mon?: WorkDayDTO;
+  tue?: WorkDayDTO;
+  wed?: WorkDayDTO;
+  thu?: WorkDayDTO;
+  fri?: WorkDayDTO;
+}
+
+export interface WorkDayDTO {
+  start?: string | null;
+  end?: string | null;
 }
 
 export interface HolidayRequestPreviewDTO {
@@ -497,16 +493,11 @@ export interface WorkHourDTO {
   id?: string;
   /** @format date */
   validFrom?: string;
-  /** @format decimal */
-  monHours?: number;
-  /** @format decimal */
-  tueHours?: number;
-  /** @format decimal */
-  wedHours?: number;
-  /** @format decimal */
-  thuHours?: number;
-  /** @format decimal */
-  friHours?: number;
+  mon?: WorkDayDTO;
+  tue?: WorkDayDTO;
+  wed?: WorkDayDTO;
+  thu?: WorkDayDTO;
+  fri?: WorkDayDTO;
   /** @format decimal */
   weeklyHours?: number;
 }
@@ -952,16 +943,16 @@ export class Api<
      * No description
      *
      * @tags Holiday
-     * @name HolidayAddWorkHours
-     * @request POST:/holiday/AddWorkHours
+     * @name HolidayChangeWorkHours
+     * @request POST:/holiday/ChangeWorkHours
      * @secure
      */
-    holidayAddWorkHours: (
+    holidayChangeWorkHours: (
       data: CreateWorkHourDTO,
       params: RequestParams = {},
     ) =>
       this.request<Blob, any>({
-        path: `/holiday/AddWorkHours`,
+        path: `/holiday/ChangeWorkHours`,
         method: "POST",
         body: data,
         secure: true,
