@@ -120,6 +120,39 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
         Assert.Equal("Du kan ikke ændre rolle på eller deaktivere din egen konto", json.GetProperty("detail").GetString());
     }
     
+    
+    [Fact]
+    public async Task ChangeWorkHours_AsEmployee_Returns403()
+    {
+        var (user, client) = await CreateAndLoginAsync();
+
+        var response = await client.PostAsJsonAsync("/holiday/ChangeWorkHours", Schedule(user.UserId));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ChangeWorkHours_AsAccountant_Returns200()
+    {
+        var admin = await AdminAsync();
+        var (employee, _) = await CreateAndLoginAsync();
+
+        var name = "acc" + Guid.NewGuid().ToString("N")[..10];
+        var created = await admin.PostAsJsonAsync("/Register", new RegisterRequestDTO(name, Password, "Accountant"));
+        created.EnsureSuccessStatusCode();
+        var accountantUser = (await created.Content.ReadFromJsonAsync<UserDTO>())!;
+
+        var accountant = factory.CreateClient(Https);
+        (await accountant.PostAsJsonAsync("/Login", new LoginRequestDTO(name, Password))).EnsureSuccessStatusCode();
+
+        var response = await accountant.PostAsJsonAsync("/holiday/ChangeWorkHours", Schedule(employee.UserId));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        // Give the one accountant slot back for other tests
+        await admin.PostAsJsonAsync("/users/ChangeRole/" + accountantUser.UserId, new ChangeRoleDTO("User"));
+    }
+    
     // helpers
 
     private async Task<HttpClient> AdminAsync()
@@ -143,5 +176,11 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
         var login = await client.PostAsJsonAsync("/Login", new LoginRequestDTO(username, Password));
         login.EnsureSuccessStatusCode();
         return ((await login.Content.ReadFromJsonAsync<UserDTO>())!, client);
+    }
+    
+    private static CreateWorkHourDTO Schedule(string userId)
+    {
+        var day = WorkScheduleHelper.WorkDay(7.4m);
+        return new CreateWorkHourDTO(userId, DateOnly.FromDateTime(DateTime.UtcNow), day, day, day, day, day);
     }
 }

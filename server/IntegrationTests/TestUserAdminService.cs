@@ -62,7 +62,7 @@ public class TestUserAdminService : IDisposable
         var anna = CreateUser("anna");
         var bo = CreateUser("bo");
         AddHours(anna, new DateOnly(2026, 1, 1), 7.4m);
-        AddHours(anna, new DateOnly(2027, 1, 1), 6m);        // starts later, not today's
+        AddHours(anna, new DateOnly(2027, 1, 4), 6m);
         _sut.Deactivate(bo, _adminId);
 
         var users = _sut.GetUsers();
@@ -248,7 +248,10 @@ public class TestUserAdminService : IDisposable
     }
 
     private void AddHours(string userId, DateOnly validFrom, decimal perDay)
-        => _holiday.AddWorkHours(new CreateWorkHourDTO(userId, validFrom, perDay, perDay, perDay, perDay, perDay, 0m, 0m));
+    {
+        var day = WorkScheduleHelper.WorkDay(perDay);
+        _holiday.ChangeWorkHours(new CreateWorkHourDTO(userId, validFrom, day, day, day, day, day));
+    }
 
     private static HolidayRuleSet RuleSet() => new()
     {

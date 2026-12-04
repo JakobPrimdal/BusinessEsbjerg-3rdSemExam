@@ -35,6 +35,7 @@ public class TestHolidayServiceWithDatabase : IDisposable
         _db.CreateTable<WorkHour>();
         _db.CreateTable<HolidayAccount>();
         _db.CreateTable<HolidayTransaction>();
+        _db.CreateTable<HolidayRequest>();
         _db.CreateTable<ActivityLog>(); 
         
         _db.Insert(CreateRuleSet(new DateOnly(2020, 9, 1)));
@@ -49,8 +50,6 @@ public class TestHolidayServiceWithDatabase : IDisposable
         SqliteConnection.ClearAllPools();
         File.Delete(_dbPath);
     }
-
-    //  helpers 
 
     private static HolidayRuleSet CreateRuleSet(
         DateOnly validFrom,
@@ -140,8 +139,25 @@ public class TestHolidayServiceWithDatabase : IDisposable
     // Same hours every weekday, nothing in the weekend
     private void AddWorkWeek(string userId, DateOnly validFrom, decimal hoursPerDay)
     {
-        _sut.AddWorkHours(new CreateWorkHourDTO(userId, validFrom,
-            hoursPerDay, hoursPerDay, hoursPerDay, hoursPerDay, hoursPerDay, 0m, 0m));
+        var day = WorkScheduleHelper.WorkDay(hoursPerDay);
+        _sut.ChangeWorkHours(new CreateWorkHourDTO(userId, validFrom, day, day, day, day, day));
+    }
+    
+    private void InsertSchedule(string userId, DateOnly validFrom, decimal hoursPerDay)
+    {
+        var day = WorkScheduleHelper.WorkDay(hoursPerDay);
+        _db.Insert(new WorkHour
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ValidFrom = validFrom,
+            MonStart = day.Start, MonEnd = day.End,
+            TueStart = day.Start, TueEnd = day.End,
+            WedStart = day.Start, WedEnd = day.End,
+            ThuStart = day.Start, ThuEnd = day.End,
+            FriStart = day.Start, FriEnd = day.End,
+            CreatedAt = DateTime.UtcNow
+        });
     }
     
 
@@ -160,28 +176,178 @@ public class TestHolidayServiceWithDatabase : IDisposable
     }
 
     [Theory]
-    [InlineData(-1)] // negative hours
-    [InlineData(25)] // more hours than a day has
-    public void AddWorkHours_InvalidHoursPerDay_ThrowsAndSavesNothing(int mondayHours)
+    [InlineData("08:00", "08:00")]
+    [InlineData("15:00", "08:00")]
+    [InlineData("8", "15:00")]
+    [InlineData("08:00", null)]
+    public void AddWorkHours_InvalidTimes_ThrowsAndSavesNothing(string start, string? end)
     {
         // Arrange
         var userId = CreateUser();
-        var dto = new CreateWorkHourDTO(userId, new DateOnly(2026, 1, 1), mondayHours, 7.4m, 7.4m, 7.4m, 7.4m, 0m, 0m);
+        var normal = WorkScheduleHelper.WorkDay(7.4m);
+        var dto = new CreateWorkHourDTO(userId, new DateOnly(2026, 1, 1),
+            new WorkDayDTO(start, end), normal, normal, normal, normal);
 
         // Act + Assert
-        Assert.Throws<BadRequestException>(() => _sut.AddWorkHours(dto));
+        Assert.Throws<BadRequestException>(() => _sut.ChangeWorkHours(dto));
         Assert.False(_db.WorkHours.Any(w => w.UserId == userId));
     }
 
     [Fact]
     public void AddWorkHours_UnknownUser_ThrowsNotFound()
     {
-        var dto = new CreateWorkHourDTO(Guid.NewGuid().ToString(), new DateOnly(2026, 1, 1), 7.4m, 7.4m, 7.4m, 7.4m, 7.4m, 0m, 0m);
+        var day = WorkScheduleHelper.WorkDay(7.4m);
+        var dto = new CreateWorkHourDTO(Guid.NewGuid().ToString(), new DateOnly(2026, 1, 1), day, day, day, day, day);
 
-        Assert.Throws<NotFoundException>(() => _sut.AddWorkHours(dto));
+        Assert.Throws<NotFoundException>(() => _sut.ChangeWorkHours(dto));
     }
     
+    [Fact]
+    public void ChangeWorkHours_FirstSchedule_MayStartInThePast()
+    {
+        var userId = CreateUser();
+        var day = WorkScheduleHelper.WorkDay(7.4m);
 
+        _sut.ChangeWorkHours(new CreateWorkHourDTO(userId, new DateOnly(2026, 1, 1), day, day, day, day, day), null);
+
+        Assert.Equal(1, _db.WorkHours.Count(w => w.UserId == userId));
+    }
+
+    [Fact]
+    public void ChangeWorkHours_ChangeStartingInThePast_ThrowsAndKeepsHistory()
+    {
+        var userId = CreateUser();
+        AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
+        var day = WorkScheduleHelper.WorkDay(3.7m);
+        var dto = new CreateWorkHourDTO(userId, new DateOnly(2026, 11, 14), day, day, day, day, day);
+
+        var ex = Assert.Throws<BadRequestException>(() => _sut.ChangeWorkHours(dto, null));
+
+        Assert.Equal("The change can only be valid from today or later", ex.Message);
+        Assert.Equal(1, _db.WorkHours.Count(w => w.UserId == userId));
+    }
+    
+    [Fact]
+    public void ChangeWorkHours_ToPartTime_KeepsRemainingHolidayDays()
+    {
+        // Arrange: 37 h/week = 7.4 h/day, 74 h left = 10 days
+        var userId = CreateUser();
+        AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
+        var accountId = Guid.NewGuid();
+        _db.Insert(new HolidayAccount
+        {
+            Id = accountId, UserId = userId, HolidayType = HolidayService.Weeks1To5,
+            EarningStart = new DateOnly(2026, 9, 1), EarningEnd = new DateOnly(2027, 8, 31),
+            UsageStart = new DateOnly(2026, 9, 1), UsageEnd = new DateOnly(2027, 12, 31),
+            TransferDeadline = new DateOnly(2027, 12, 31), Status = "open", CreatedAt = DateTime.UtcNow
+        });
+        _db.Insert(new HolidayTransaction
+        {
+            Id = Guid.NewGuid(), HolidayAccountId = accountId, UserId = userId,
+            Type = HolidayService.EarnedType, Hours = 74m,
+            TransactionDate = new DateOnly(2026, 11, 1), PeriodMonth = new DateOnly(2026, 10, 1),
+            CreatedAt = DateTime.UtcNow
+        });
+
+        // Act: 25 h/week = 5 h/day from Monday 16 Nov 2026
+        AddWorkWeek(userId, new DateOnly(2026, 11, 16), 5m);
+
+        // Assert: still 10 days, now 50 h. Old lines untouched, history kept.
+        Assert.Equal(74m, _sut.GetBalance(userId).Weeks1To5Hours); // today: the change is not in effect yet
+        var onMonday = new FixedClock(new DateTimeOffset(2026, 11, 16, 12, 0, 0, TimeSpan.Zero));
+        var sutOnMonday = new HolidayService(_db, onMonday, new ActivityLogService(_db, onMonday));
+        Assert.Equal(50m, sutOnMonday.GetBalance(userId).Weeks1To5Hours);
+        var adjustment = Assert.Single(_db.HolidayTransactions
+            .Where(t => t.UserId == userId && t.Type == HolidayService.AdjustmentType).ToList());
+        Assert.Equal(-24m, adjustment.Hours);
+        Assert.Equal(2, _db.WorkHours.Count(w => w.UserId == userId));
+    }
+    
+    
+    [Fact]
+    public void ChangeWorkHours_AllDaysOff_Throws()
+    {
+        var userId = CreateUser();
+        var off = new WorkDayDTO(null, null);
+
+        var ex = Assert.Throws<BadRequestException>(() =>
+            _sut.ChangeWorkHours(new CreateWorkHourDTO(userId, new DateOnly(2026, 1, 1), off, off, off, off, off)));
+
+        Assert.Equal("A schedule needs at least one working day", ex.Message);
+        Assert.False(_db.WorkHours.Any(w => w.UserId == userId));
+    }
+
+    [Fact]
+    public void ChangeWorkHours_ChangeNotOnMonday_Throws()
+    {
+        var userId = CreateUser();
+        AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
+        var day = WorkScheduleHelper.WorkDay(5m);
+
+        // Tuesday 17 Nov 2026 (the clock is Sunday 15 Nov)
+        var ex = Assert.Throws<BadRequestException>(() =>
+            _sut.ChangeWorkHours(new CreateWorkHourDTO(userId, new DateOnly(2026, 11, 17), day, day, day, day, day)));
+
+        Assert.Equal("A schedule change must start on a monday", ex.Message);
+        Assert.Equal(1, _db.WorkHours.Count(w => w.UserId == userId));
+    }
+
+    [Fact]
+    public void ChangeWorkHours_LaterScheduleExists_Throws()
+    {
+        var userId = CreateUser();
+        AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
+        AddWorkWeek(userId, new DateOnly(2026, 12, 7), 5m);
+        var day = WorkScheduleHelper.WorkDay(3.7m);
+        
+        var ex = Assert.Throws<BadRequestException>(() =>
+            _sut.ChangeWorkHours(new CreateWorkHourDTO(userId, new DateOnly(2026, 11, 23), day, day, day, day, day)));
+
+        Assert.Equal("A later schedule already exists for this employee", ex.Message);
+        Assert.Equal(2, _db.WorkHours.Count(w => w.UserId == userId));
+    }
+    
+        [Fact]
+    public void ChangeWorkHours_WithUndecidedRequest_Throws()
+    {
+        var userId = CreateUser();
+        AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
+        _db.Insert(new HolidayRequest
+        {
+            Id = Guid.NewGuid(), UserId = userId, HolidayType = HolidayService.Weeks1To5,
+            StartDate = new DateOnly(2026, 12, 21), EndDate = new DateOnly(2026, 12, 21), Hours = 7.4m,
+            Status = HolidayRequestStatus.Pending, CreatedAt = DateTime.UtcNow
+        });
+        var day = WorkScheduleHelper.WorkDay(5m);
+
+        var ex = Assert.Throws<BadRequestException>(() =>
+            _sut.ChangeWorkHours(new CreateWorkHourDTO(userId, new DateOnly(2026, 11, 16), day, day, day, day, day)));
+
+        Assert.Equal("The employee has undecided holiday requests that must be decided first", ex.Message);
+        Assert.Equal(1, _db.WorkHours.Count(w => w.UserId == userId));
+    }
+
+    [Fact]
+    public void AddMonthlyHoliday_MonthBeforeAPlannedChange_IsConvertedToo()
+    {
+        // Arrange: full time, October earned, then a change to 5 h/day from Monday 7 Dec (the clock is 15 Nov)
+        var userId = CreateUser();
+        AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
+        _sut.AddMonthlyHoliday(userId, new DateOnly(2026, 10, 1));
+        var october = _sut.GetBalance(userId).Weeks1To5Hours;
+        AddWorkWeek(userId, new DateOnly(2026, 12, 7), 5m);
+
+        // Act: the monthly job writes November later, in the old hours
+        _sut.AddMonthlyHoliday(userId, new DateOnly(2026, 11, 1));
+        var november = _sut.GetBalance(userId).Weeks1To5Hours - october; // the change is not in effect on 15 Nov
+
+        // Assert: from 7 Dec both months are counted in 5 h days
+        var onChangeDay = new FixedClock(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
+        var sutOnChangeDay = new HolidayService(_db, onChangeDay, new ActivityLogService(_db, onChangeDay));
+        var expected = HolidayService.RoundHours(october * 5m / 7.4m) + HolidayService.RoundHours(november * 5m / 7.4m);
+        Assert.Equal(expected, sutOnChangeDay.GetBalance(userId).Weeks1To5Hours);
+    }
+    
     [Fact]
     public void AddMonthlyHoliday_FullTimeEmployee_SavesCorrectHours()
     {
@@ -220,8 +386,8 @@ public class TestHolidayServiceWithDatabase : IDisposable
     {
         // Arrange: full time from January, then half time from March
         var userId = CreateUser();
-        AddWorkWeek(userId, new DateOnly(2026, 1, 1), 7.4m);
-        AddWorkWeek(userId, new DateOnly(2026, 3, 1), 3.7m);
+        InsertSchedule(userId, new DateOnly(2026, 1, 1), 7.4m);
+        InsertSchedule(userId, new DateOnly(2026, 3, 1), 3.7m);
 
         // Act: holiday for March
         _sut.AddMonthlyHoliday(userId, new DateOnly(2026, 3, 1));
@@ -345,13 +511,11 @@ public class TestHolidayServiceWithDatabase : IDisposable
             Id = Guid.NewGuid(),
             UserId = userId,
             ValidFrom = new DateOnly(2026, 9, 1),
-            MonHours = 8,
-            TueHours = 8,
-            WedHours = 8,
-            ThuHours = 8,
-            FriHours = 5,
-            SatHours = 0,
-            SunHours = 0,
+            MonStart = "08:00", MonEnd = "16:00",
+            TueStart = "08:00", TueEnd = "16:00",
+            WedStart = "08:00", WedEnd = "16:00",
+            ThuStart = "08:00", ThuEnd = "16:00",
+            FriStart = "08:00", FriEnd = "13:00",
             CreatedAt = DateTime.UtcNow
         });
 
