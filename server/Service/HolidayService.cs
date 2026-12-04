@@ -477,7 +477,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         if (previous is not null)
             ConvertBalances(previous, workHour, createdBy);
 
-        activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded, $"Work schedule for {UsernameOf(dto.UserId)} from {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(workHour):0.##} timer/week");
+        activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded, $"Arbejdstid for {UsernameOf(dto.UserId)} fra {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(workHour):0.##} timer/uge");
         transaction.Commit();
 
         return workHour;
@@ -485,8 +485,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     
     public WorkHour ToggleWorkSchedule(Guid id, string adminId)
     {
-        var schedule = db.WorkHours.FirstOrDefault(w => w.Id == id)
-                       ?? throw new NotFoundException("The given work schedule was not found");
+        var schedule = db.WorkHours.FirstOrDefault(w => w.Id == id) ?? throw new NotFoundException("The given work schedule was not found");
 
         if (!schedule.IsActive && db.WorkHours.Any(w =>
                 w.Id != id &&
@@ -507,7 +506,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         activityLog.Log(
             adminId,
             ActivityLogActions.WorkHoursToggled,    
-            $"{(newStatus ? "Activated" : "Deactivated")} work schedule for {UsernameOf(schedule.UserId)} from {schedule.ValidFrom:dd.MM.yyyy}");
+            $"{(newStatus ? "Aktiverede" : "Deaktiverede")} arbejdstid for {UsernameOf(schedule.UserId)} fra {schedule.ValidFrom:dd.MM.yyyy}");
 
         transaction.Commit();
 
