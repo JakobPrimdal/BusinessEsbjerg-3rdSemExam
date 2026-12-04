@@ -19,5 +19,6 @@ public record WorkHourDTO(
     WorkDayDTO Wed,
     WorkDayDTO Thu,
     WorkDayDTO Fri,
-    decimal WeeklyHours);
+    decimal WeeklyHours,
+    bool IsActive);
     
