@@ -323,6 +323,39 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     {
         var endedAccounts = db.HolidayAccounts
             .Where(a => a.Status == "open" && a.UsageEnd < today)
+            .ToList()
+            .Where(a =>
+            {
+                // A pending transfer request must be decided before the remaining balance can be expired.
+                var hasPendingTransfer = db.HolidayTransferRequests.Any(r => r.SourceHolidayAccountId == a.Id && r.Status == HolidayTransferRequestStatus.Pending);
+
+                if (hasPendingTransfer)
+                    return false;
+
+                // Week 6 may still be transferred after its usage period ends.
+                if (a.HolidayType == Week6)
+                {
+                    var ruleValidFrom = db.HolidayTransactions
+                        .Where(t =>
+                            t.HolidayAccountId == a.Id &&
+                            t.Type == EarnedType &&
+                            t.RuleValidFrom != null)
+                        .OrderBy(t => t.PeriodMonth)
+                        .Select(t => t.RuleValidFrom)
+                        .FirstOrDefault();
+
+                    var ruleSet = ruleValidFrom == null
+                        ? null
+                        : db.HolidayRuleSets.FirstOrDefault(r =>
+                            r.ValidFrom == ruleValidFrom.Value);
+
+                    if (ruleSet?.HolidayTransferEnabled == true &&
+                        a.TransferDeadline >= today)
+                        return false;
+                }
+
+                return true;
+            })
             .ToList();
 
         foreach (var account in endedAccounts)
@@ -349,8 +382,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
                     CreatedAt = clock.GetUtcNow().UtcDateTime
                 });
 
-                activityLog.Log(null, ActivityLogActions.HolidayExpired,
-                    $"{hoursLeft:0.##} timer udløbet for {UsernameOf(account.UserId)} ({account.UsageStart:dd.MM.yyyy}–{account.UsageEnd:dd.MM.yyyy})");
+                activityLog.Log(null, ActivityLogActions.HolidayExpired, $"{hoursLeft:0.##} timer udløbet for {UsernameOf(account.UserId)} ({account.UsageStart:dd.MM.yyyy}–{account.UsageEnd:dd.MM.yyyy})");
             }
 
             db.HolidayAccounts
@@ -545,7 +577,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         return schedule;
     }
 
-    private static decimal AverageDayHours(WorkHour w)
+    public static decimal AverageDayHours(WorkHour w)
     {
         var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday }
             .Count(d => w.HoursOn(d) > 0);

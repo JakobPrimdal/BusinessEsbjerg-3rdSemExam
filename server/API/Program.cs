@@ -36,6 +36,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<HolidayRequestService>();
 builder.Services.AddScoped<HolidayDecisionService>();
 builder.Services.AddScoped<HolidayCancellationService>();
+builder.Services.AddScoped<HolidayTransferService>();
+builder.Services.AddScoped<HolidayTransferDecisionService>();
 
 builder.Services.AddScoped<ClosedDayService>();
 
