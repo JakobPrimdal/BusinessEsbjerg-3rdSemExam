@@ -125,3 +125,35 @@ export function holidayErrorMessage(e: unknown): string {
     if (detail && (status === 400 || status === 404)) return detail;
     return errorMessage(e);
 }
+
+
+// Holiday transfer
+
+const transferDanish: Record<string, string> = {
+  "The holiday account was not found": "Feriekontoen blev ikke fundet",
+  "The holiday account was not found or does not belong to the employee": "Feriekontoen blev ikke fundet",
+  "Only the 5th and 6th weeks of holiday can be transferred": "Kun 5. og 6. ferieuge kan overføres",
+  "The holiday account is not open for transfers": "Feriekontoen er ikke åben for overførsler",
+  "Documentation of the written agreement is required": "Du skal angive den skriftlige aftale",
+  "The written agreement reference must not exceed 500 characters": "Henvisningen til aftalen må højst være 500 tegn",
+  "The agreement date must not be in the future and must be within the transfer deadline": "Aftaledatoen må ikke ligge i fremtiden og skal være inden overførselsfristen",
+  "The agreement to transfer the 5th week of holiday must be made after the holiday period has ended": "Aftalen om at overføre 5. ferieuge skal indgås, efter ferieåret er slut",
+  "The number of hours must be positive and have no more than two decimal places": "Timer skal være positive og have højst to decimaler",
+  "The holiday account does not have sufficient remaining balance for the transfer": "Feriekontoen har ikke timer nok til overførslen",
+  "The total transfer exceeds the maximum number of days allowed by the holiday rule set": "Den samlede overførsel overstiger det antal dage, regelsættet tillader",
+  "No applicable work schedule was found for the employee": "Der blev ikke fundet en gældende arbejdstid for medarbejderen",
+  "The applicable holiday rule set for the holiday account could not be found": "Det gældende regelsæt for feriekontoen blev ikke fundet",
+  "Holiday transfers are not enabled in the applicable rule set": "Overførsel af ferie er ikke slået til i det gældende regelsæt",
+  "The holiday transfer request was not found": "Overførselsanmodningen blev ikke fundet",
+  "Only pending holiday transfer requests can be approved or denied": "Kun ventende anmodninger kan godkendes eller afvises",
+  "A reason is required when denying a holiday transfer request": "Du skal skrive en begrundelse, når du afviser",
+  "The denial reason must not exceed 500 characters": "Begrundelsen må højst være 500 tegn",
+  "The next holiday period is already closed and cannot receive the transfer": "Næste ferieperiode er allerede lukket og kan ikke modtage overførslen",
+  "No active holiday rule set was found for the next holiday period": "Der findes intet aktivt regelsæt for næste ferieperiode",
+};
+
+export function transferErrorMessage(e: unknown): string {
+  const detail = (e as HttpResponse<unknown, Problem>)?.error?.detail;
+  if (detail && transferDanish[detail]) return transferDanish[detail];
+  return holidayErrorMessage(e);
+}
