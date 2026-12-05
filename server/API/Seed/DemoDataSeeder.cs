@@ -15,6 +15,7 @@ public class DemoDataSeeder(
     ILoginDb loginDb,
     IPasswordHasher passwordHasher,
     HolidayService holidayService,
+    HolidayTransferService holidayTransferService,
     HolidayDb holidayDb,
     IConfiguration configuration,
     TimeProvider clock,
@@ -60,6 +61,9 @@ public class DemoDataSeeder(
         if (added > 0)
             logger.LogInformation("Demo employee '{Username}': holiday earned for {Count} month(s)", Username, added);
 
+        // Will only work if the holiday ruleset is set to HolidayTransferEnabled = true
+        await SeedHolidayTransferRequestAsync(user);
+        
         await SeedActivityLogAsync(user);
     }
 
@@ -92,5 +96,156 @@ public class DemoDataSeeder(
         Add(admin, 1, ActivityLogActions.RuleSetToggled, "Deaktiverede regelsæt gældende fra 01.09.2027");
 
         logger.LogInformation("Demo activity log rows added");
+    }
+    
+    
+    private Task SeedHolidayTransferRequestAsync(User employee)
+    {
+        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+        // Find eligible weeks 1-5 accounts, newest period first.
+        var accounts = holidayDb.HolidayAccounts
+            .Where(a =>
+                a.UserId == employee.UserId &&
+                a.HolidayType == HolidayService.Weeks1To5 &&
+                a.Status == "open" &&
+                a.EarningEnd <= today &&
+                a.TransferDeadline >= today)
+            .OrderByDescending(a => a.EarningEnd)
+            .ToList();
+
+        foreach (var account in accounts)
+        {
+            // Do not create another request if one is already pending or approved.
+            var existingRequest = holidayDb.HolidayTransferRequests
+                .Any(r =>
+                    r.SourceHolidayAccountId == account.Id &&
+                    (r.Status == HolidayTransferRequestStatus.Pending ||
+                     r.Status == HolidayTransferRequestStatus.Approved));
+
+            if (existingRequest)
+                continue;
+
+            // Calculate the actual account balance from its transaction ledger.
+            var transactions = holidayDb.HolidayTransactions
+                .Where(t => t.HolidayAccountId == account.Id)
+                .Select(t => t.Hours)
+                .ToList();
+
+            var balance = transactions.Sum();
+
+            if (balance <= 0)
+                continue;
+
+            // Find the rule set used when the employee earned this holiday.
+            var ruleValidFrom = holidayDb.HolidayTransactions
+                .Where(t =>
+                    t.HolidayAccountId == account.Id &&
+                    t.Type == HolidayService.EarnedType &&
+                    t.RuleValidFrom != null)
+                .OrderBy(t => t.PeriodMonth)
+                .Select(t => t.RuleValidFrom)
+                .FirstOrDefault();
+
+            if (ruleValidFrom is null)
+                continue;
+
+            var ruleSet = holidayDb.HolidayRuleSets
+                .FirstOrDefault(r => r.ValidFrom == ruleValidFrom.Value);
+
+            // Never modify an existing rule set just to make demo data work.
+            if (ruleSet is null || !ruleSet.HolidayTransferEnabled)
+                continue;
+
+            if (ruleSet.MaximumTransferDays <= 0)
+                continue;
+
+            // Find the work schedule applicable on the agreement date.
+            var schedule = holidayDb.WorkHours
+                .Where(w =>
+                    w.UserId == employee.UserId &&
+                    w.IsActive &&
+                    w.ValidFrom <= today)
+                .OrderByDescending(w => w.ValidFrom)
+                .ThenByDescending(w => w.CreatedAt)
+                .FirstOrDefault();
+
+            if (schedule is null)
+                continue;
+
+            var weekdays = new[]
+            {
+                DayOfWeek.Monday,
+                DayOfWeek.Tuesday,
+                DayOfWeek.Wednesday,
+                DayOfWeek.Thursday,
+                DayOfWeek.Friday
+            };
+
+            var workingDays = weekdays.Count(day => schedule.HoursOn(day) > 0);
+
+            if (workingDays == 0)
+                continue;
+
+            var weeklyHours = HolidayService.WeeklyHours(schedule);
+            var averageDayHours = weeklyHours / workingDays;
+
+            // Calculate the maximum transferable hours using the applicable rule set.
+            var maximumTransferHours = HolidayService.RoundHours(
+                ruleSet.MaximumTransferDays * averageDayHours);
+
+            // Include pending and approved requests when checking the maximum.
+            var committedHours = holidayDb.HolidayTransferRequests
+                .Where(r =>
+                    r.SourceHolidayAccountId == account.Id &&
+                    (r.Status == HolidayTransferRequestStatus.Pending ||
+                     r.Status == HolidayTransferRequestStatus.Approved))
+                .Select(r => r.Hours)
+                .ToList()
+                .Sum();
+
+            var remainingMaximumHours = maximumTransferHours - committedHours;
+
+            if (remainingMaximumHours <= 0)
+                continue;
+
+            // Pending requests reserve hours but have not yet been deducted
+            // from the account ledger.
+            var pendingHours = holidayDb.HolidayTransferRequests
+                .Where(r =>
+                    r.SourceHolidayAccountId == account.Id &&
+                    r.Status == HolidayTransferRequestStatus.Pending)
+                .Select(r => r.Hours)
+                .ToList()
+                .Sum();
+
+            var availableBalance = balance - pendingHours;
+
+            if (availableBalance <= 0)
+                continue;
+
+            // Seed approximately one working day, subject to all limits.
+            var transferHours = HolidayService.RoundHours(Math.Min(averageDayHours, Math.Min(remainingMaximumHours, availableBalance)));
+
+            if (transferHours <= 0)
+                continue;
+
+            holidayTransferService.CreateTransferRequest(
+                employee.UserId,
+                new CreateHolidayTransferRequestDTO(
+                    SourceHolidayAccountId: account.Id,
+                    Hours: transferHours,
+                    AgreementDate: today,
+                    WrittenAgreementReference: "Demo written agreement"
+                ));
+
+            logger.LogInformation("Demo holiday transfer request created for employee '{Username}' with {Hours} hours", employee.Username, transferHours);
+
+            return Task.CompletedTask;
+        }
+
+        logger.LogWarning("No eligible holiday account found for demo transfer request for employee '{Username}'", employee.Username);
+
+        return Task.CompletedTask;
     }
 }
