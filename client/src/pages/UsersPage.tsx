@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Plus } from "lucide-react";
 import type { AdminUserDTO } from "@/api/Api";
+import { UserRole } from "@/api/Api";
 import { api } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { adminErrorMessage, formatWeeklyHours, roleLabel } from "@/admin/users";
@@ -13,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export function UsersPage() {
     const { user: me } = useAuth();
+    const isAdmin = me?.role?.id === UserRole.Admin;
     const [users, setUsers] = useState<AdminUserDTO[] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -30,14 +32,16 @@ export function UsersPage() {
                 <CardDescription>
                     Brugere slettes ikke. Deaktivér dem i stedet, så ferie og aktivitetslog bevares.
                 </CardDescription>
-                <CardAction>
-                    <Button asChild>
-                        <Link to="/admin/brugere/ny">
-                            <Plus />
-                            Opret bruger
-                        </Link>
-                    </Button>
-                </CardAction>
+                {isAdmin && (
+                    <CardAction>
+                        <Button asChild>
+                            <Link to="/admin/brugere/ny">
+                                <Plus />
+                                Opret bruger
+                            </Link>
+                        </Button>
+                    </CardAction>
+                )}
             </CardHeader>
             <CardContent>
                 {error && (

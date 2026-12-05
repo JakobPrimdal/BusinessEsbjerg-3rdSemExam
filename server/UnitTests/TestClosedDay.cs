@@ -317,7 +317,11 @@ public class CalculateCostClosedDayTests
     private static readonly WorkHour FullTime = new()
     {
         ValidFrom = new DateOnly(2020, 1, 1),
-        MonHours = 8, TueHours = 8, WedHours = 8, ThuHours = 8, FriHours = 8
+        MonStart = "08:00", MonEnd = "16:00",
+        TueStart = "08:00", TueEnd = "16:00",
+        WedStart = "08:00", WedEnd = "16:00",
+        ThuStart = "08:00", ThuEnd = "16:00",
+        FriStart = "08:00", FriEnd = "16:00"
     };
 
     private static readonly DateOnly Mon = new(2026, 6, 1);

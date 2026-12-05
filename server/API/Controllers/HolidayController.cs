@@ -30,12 +30,24 @@ public class HolidayController(
     public HolidayBalanceDTO GetBalance(string userId)
         => holidayService.GetBalance(userId);
 
-    [Authorize(Roles = "Admin")]
-    [HttpPost("holiday/" + nameof(AddWorkHours))]
-    public IActionResult AddWorkHours([FromBody] CreateWorkHourDTO dto)
+    [Authorize(Roles = "Admin, Accountant")]
+    [HttpPost("holiday/" + nameof(ChangeWorkHours))]
+    public IActionResult ChangeWorkHours([FromBody] CreateWorkHourDTO dto)
     {
-        var row = holidayService.AddWorkHours(dto, CurrentUserId());
+        var row = holidayService.ChangeWorkHours(dto, CurrentUserId());
         return Ok(new { row.Id, row.UserId, row.ValidFrom });
+    }
+    
+    [Authorize(Roles = "Admin, Accountant")]
+    [HttpPost("holiday/" + nameof(ToggleWorkSchedule))]
+    public IActionResult ToggleWorkSchedule(Guid id)
+    {
+        var schedule = holidayService.ToggleWorkSchedule(id, CurrentUserId());
+
+        return Ok(new
+        {
+            schedule.Id, schedule.UserId, schedule.ValidFrom, schedule.IsActive
+        });
     }
 
     [Authorize(Roles = "Admin")]

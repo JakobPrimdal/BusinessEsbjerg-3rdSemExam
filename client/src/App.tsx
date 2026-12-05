@@ -99,7 +99,7 @@ export function App() {
               <Route
                 path="/admin/brugere"
                 element={
-                  <RequireRole role={UserRole.Admin}>
+                  <RequireRole role={[UserRole.Admin, UserRole.Accountant]}>
                     <UsersPage />
                   </RequireRole>
                 }
@@ -115,7 +115,7 @@ export function App() {
               <Route
                 path="/admin/brugere/:userId"
                 element={
-                  <RequireRole role={UserRole.Admin}>
+                  <RequireRole role={[UserRole.Admin, UserRole.Accountant]}>
                     <EditUserPage />
                   </RequireRole>
                 }

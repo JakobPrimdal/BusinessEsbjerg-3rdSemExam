@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import type { AdminUserDTO, AdminUserDetailDTO, WorkHourDTO } from "@/api/Api";
+import { UserRole } from "@/api/Api";
 import { api } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { formatDate, todayIso } from "@/holiday/balance";
@@ -10,12 +11,13 @@ import {
     WEEKDAYS,
     adminErrorMessage,
     currentOf,
-    formatDayHours,
+    formatDayTimes,
     formatWeeklyHours,
     isEmployee,
     roleLabel,
-    validateHours,
-    type WeekHours,
+    timesOf,
+    validateTimes,
+    weeklyHoursOf,
 } from "@/admin/users";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +62,7 @@ export function EditUserPage() {
 
     const user = detail?.user;
     const isMe = user?.userId === me?.userId;
+    const isAdmin = me?.role?.id === UserRole.Admin;
 
     return (
         <div className="w-full max-w-3xl space-y-6">
@@ -91,7 +94,7 @@ export function EditUserPage() {
                         </Alert>
                     )}
 
-                    <RoleSection user={user} isMe={isMe} onSaved={saved} />
+                    {isAdmin && <RoleSection user={user} isMe={isMe} onSaved={saved} />}
 
                     {isEmployee(user.role) ? (
                         <HoursSection userId={userId} rows={detail.workHours ?? []} onSaved={saved} />
@@ -101,7 +104,7 @@ export function EditUserPage() {
                         </p>
                     )}
 
-                    <StatusSection user={user} isMe={isMe} onSaved={saved} />
+                    {isAdmin && <StatusSection user={user} isMe={isMe} onSaved={saved} />}
                 </>
             )}
         </div>
@@ -174,37 +177,38 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
     const today = todayIso();
     const current = currentOf(rows, today);
     const [validFrom, setValidFrom] = useState(today);
-    const [hours, setHours] = useState<WeekHours>({
-        monHours: String(current?.monHours ?? 7.5),
-        tueHours: String(current?.tueHours ?? 7.5),
-        wedHours: String(current?.wedHours ?? 7.5),
-        thuHours: String(current?.thuHours ?? 7.5),
-        friHours: String(current?.friHours ?? 7),
-    });
+    const [times, setTimes] = useState(timesOf(current));
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [togglingId, setTogglingId] = useState<string | null>(null);
 
     async function onSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setError(null);
-        const invalid = validateHours(hours);
+        const invalid = validateTimes(times);
         if (invalid) {
             setError(invalid);
             return;
         }
 
+        if (rows.length > 0 && new Date(`${validFrom}T00:00:00`).getDay() !== 1) {
+            setError("En ændring af arbejdstid skal starte på en mandag");
+            return;
+        }
+
+        // Empty fields are sent as null = day off
+        const day = (d: { start: string; end: string }) => ({ start: d.start || null, end: d.end || null });
+
         setBusy(true);
         try {
-            await api.holiday.holidayAddWorkHours({
+            await api.holiday.holidayChangeWorkHours({
                 userId,
                 validFrom,
-                monHours: Number(hours.monHours),
-                tueHours: Number(hours.tueHours),
-                wedHours: Number(hours.wedHours),
-                thuHours: Number(hours.thuHours),
-                friHours: Number(hours.friHours),
-                satHours: 0,
-                sunHours: 0,
+                mon: day(times.mon),
+                tue: day(times.tue),
+                wed: day(times.wed),
+                thu: day(times.thu),
+                fri: day(times.fri),
             });
             await onSaved(`Arbejdstiden er gemt og gælder fra ${formatDate(validFrom)}.`);
         } catch (err) {
@@ -214,41 +218,69 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
         }
     }
 
+    async function toggleSchedule(id: string, isActive: boolean) {
+        setError(null);
+        setTogglingId(id);
+
+        try {
+            await api.holiday.holidayToggleWorkSchedule({ id });
+
+            await onSaved(
+                isActive ? "Arbejdstidsplanen er deaktiveret." : "Arbejdstidsplanen er genaktiveret."
+            );
+        } catch (err) {
+            setError(adminErrorMessage(err));
+        } finally {
+            setTogglingId(null);
+        }
+    }
+
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Arbejdstid</CardTitle>
                 <CardDescription>
-                    Nu: {formatWeeklyHours(current?.weeklyHours)}. En ændring gælder fra den valgte dato, så
-                    tidligere optjent ferie ikke ændres.
+                    Nu: {formatWeeklyHours(current?.weeklyHours)}. Ved en ændring bevares antallet af resterende
+                    feriedage, og timerne omregnes til de nye daglige arbejdstimer.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 <form onSubmit={onSubmit} className="grid gap-4">
-                    <div className="grid grid-cols-5 gap-2">
+                    <div className="grid gap-2">
                         {WEEKDAYS.map(day => (
-                            <div key={day.key} className="grid gap-1">
-                                <Label htmlFor={day.key}>{day.label}</Label>
+                            <div key={day.key} className="grid grid-cols-[3rem_1fr_1fr] items-center gap-2">
+                                <Label htmlFor={`${day.key}-start`}>{day.label}</Label>
                                 <Input
-                                    id={day.key}
-                                    type="number"
-                                    min={0}
-                                    max={24}
-                                    step={0.25}
-                                    value={hours[day.key]}
-                                    onChange={e => setHours(h => ({ ...h, [day.key]: e.target.value }))}
+                                    id={`${day.key}-start`}
+                                    type="time"
+                                    value={times[day.key].start}
+                                    onChange={e =>
+                                        setTimes(t => ({ ...t, [day.key]: { ...t[day.key], start: e.target.value } }))
+                                    }
+                                />
+                                <Input
+                                    id={`${day.key}-end`}
+                                    type="time"
+                                    value={times[day.key].end}
+                                    onChange={e =>
+                                        setTimes(t => ({ ...t, [day.key]: { ...t[day.key], end: e.target.value } }))
+                                    }
                                 />
                             </div>
                         ))}
+                        <p className="text-sm text-muted-foreground">
+                            I alt: {formatWeeklyHours(weeklyHoursOf(times))}. Tomme felter = fridag.
+                        </p>
                     </div>
                     <div className="flex flex-wrap items-end gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="hours-from">Gælder fra</Label>
+                            <Label htmlFor="hours-from">Gælder fra{rows.length > 0 ? " (en mandag)" : ""}</Label>
                             <Input
                                 id="hours-from"
                                 type="date"
                                 value={validFrom}
                                 onChange={e => setValidFrom(e.target.value)}
+                                min={rows.length > 0 ? today : undefined}
                                 required
                             />
                         </div>
@@ -273,6 +305,8 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
                                     </TableHead>
                                 ))}
                                 <TableHead className="text-right">I alt</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Handling</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -280,11 +314,25 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
                                 <TableRow key={r.id}>
                                     <TableCell>{formatDate(r.validFrom)}</TableCell>
                                     {WEEKDAYS.map(day => (
-                                        <TableCell key={day.key} className="text-right">
-                                            {formatDayHours(r[day.key])}
+                                        <TableCell key={day.key} className="text-right whitespace-nowrap">
+                                            {formatDayTimes(r[day.key])}
                                         </TableCell>
                                     ))}
-                                    <TableCell className="text-right">{formatWeeklyHours(r.weeklyHours)}</TableCell>
+                                    <TableCell className="text-right">
+                                        {formatWeeklyHours(r.weeklyHours)}
+                                    </TableCell>
+
+                                    <TableCell>
+                                        {r.isActive
+                                            ? <Badge>Aktiv</Badge>
+                                            : <Badge variant="outline">Inaktiv</Badge>}
+                                    </TableCell>
+
+                                    <TableCell>
+                                        <Button size="sm" variant={r.isActive ? "destructive" : "outline"} disabled={togglingId === r.id || r.weeklyHours === 0} onClick={() => toggleSchedule(r.id!, r.isActive ?? false)}>
+                                            {togglingId === r.id ? "Gemmer..." : r.isActive ? "Deaktivér" : "Genaktivér"}
+                                        </Button>
+                                    </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

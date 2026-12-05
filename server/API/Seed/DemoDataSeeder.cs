@@ -38,10 +38,10 @@ public class DemoDataSeeder(
                 IsActive = true
             };
             await loginDb.AddUserAsync(user);
-
-            // Full time, 37 h a week: Mon-Thu 7.5 h, Fri 7 h
-            holidayService.AddWorkHours(new CreateWorkHourDTO(
-                user.UserId, EmployedFrom, 7.5m, 7.5m, 7.5m, 7.5m, 7m, 0m, 0m));
+            
+            var longDay = new WorkDayDTO("08:00", "15:30");
+            var shortDay = new WorkDayDTO("08:00", "15:00");
+            holidayService.ChangeWorkHours(new CreateWorkHourDTO(user.UserId, EmployedFrom, longDay, longDay, longDay, longDay, shortDay));
 
             logger.LogInformation("Demo employee '{Username}' created", Username);
         }

@@ -22,17 +22,6 @@ public record MonthlyHolidayDTO(
     DateOnly Month,
     decimal Hours,
     decimal? WeeklyHours);
-
-public record CreateWorkHourDTO(
-    string UserId,
-    DateOnly ValidFrom,
-    decimal MonHours,
-    decimal TueHours,
-    decimal WedHours,
-    decimal ThuHours,
-    decimal FriHours,
-    decimal SatHours,
-    decimal SunHours);
     
 public record ExpiredHolidayDTO(
     string Username,

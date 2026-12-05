@@ -1,4 +1,5 @@
 ﻿using Infrastructure;
+using System.Globalization;
 using Infrastructure.Entities;
 using Infrastructure.Entities.Enums;
 using LinqToDB;
@@ -10,12 +11,12 @@ namespace Service;
 
 public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog)
 {
-
     public const string EarnedType = "earned";     // + holiday earned in a month (the monthly job)
-    public const string UsageType = "usage";       // - holiday taken: written when a request is approved
-    public const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)
-    public const string ExpiredType = "expired"; 
-    public const string ClosedStatus = "closed"; 
+    private const string UsageType = "usage";       // - holiday taken: written when a request is approved
+    private const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)
+    private const string ExpiredType = "expired";
+    public const string AdjustmentType = "adjustment"; // work schedule changed: remaining days converted to the new daily hours
+    private const string ClosedStatus = "closed"; 
     public const string Weeks1To5 = "weeks_1_5";
     public const string Week6 = "week_6";
     public const int ExpiryWarningMonths = 3;
@@ -26,8 +27,8 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
 
     private const decimal FullTimeWeeklyHours = 37m;
     
-    public const int HourDecimals = 2;
-    public const string EmployeeOnlyError = "Work hours can only be added to employee accounts"; 
+    private const int HourDecimals = 2;
+    private const string EmployeeOnlyError = "Work hours can only be added to employee accounts"; 
     
     public static decimal RoundHours(decimal hours)
         => Math.Round(hours, HourDecimals, MidpointRounding.AwayFromZero);
@@ -37,9 +38,10 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         var month = FirstDayOfMonth(anyDayInMonth);
         var lastDay = month.AddMonths(1).AddDays(-1);
 
-        var userIds = db.WorkHours
-            .Where(w => w.ValidFrom <= lastDay)
-            .Select(w => w.UserId)
+        var userIds = (from w in db.WorkHours
+            join u in db.Users on w.UserId equals u.UserId
+            where w.ValidFrom <= lastDay && w.IsActive && u.Role == UserRole.User
+            select w.UserId)
             .Distinct()
             .ToList();
 
@@ -194,7 +196,8 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     }
 
     private List<PlannedUse> ApprovedUses(string userId, string holidayType)
-        => (from t in db.HolidayTransactions
+    {
+        var uses = (from t in db.HolidayTransactions 
             join a in db.HolidayAccounts on t.HolidayAccountId equals a.Id
             where t.UserId == userId
                   && a.HolidayType == holidayType
@@ -206,6 +209,13 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             .Select(g => new PlannedUse(g.Min(t => t.TransactionDate), -g.Sum(t => t.Hours)))
             .Where(p => p.Hours > 0)
             .ToList();
+
+        uses.AddRange(AdjustmentLines(userId, holidayType)
+            .Where(a => a.Hours < 0)
+            .Select(a => new PlannedUse(a.Date, -a.Hours)));
+
+        return uses;
+    }
     
     public decimal EarnedHoursForMonth(string userId, string holidayType, DateOnly anyDayInMonth)
     {
@@ -224,6 +234,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         var firstSchedule = db.WorkHours
             .Where(w => w.UserId == userId)
             .OrderBy(w => w.ValidFrom)
+            .ThenBy(w => w.CreatedAt)
             .FirstOrDefault();
 
         if (firstSchedule is null)
@@ -270,6 +281,9 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             }
         }
 
+        foreach (var a in AdjustmentLines(userId, holidayType).Where(a => a.Hours > 0 && a.Date <= date))
+            lots.Add(new EarnedLot(a.Date, a.UsageEnd, a.Hours, a.AccountStart));
+        
         return lots;
     }
 
@@ -403,7 +417,9 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         var transactions = db.HolidayTransactions
             .Where(t => t.UserId == userId)
             .ToList();
-
+        
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        
         var accountDtos = accounts.Select(a =>
         {
             var mine = transactions.Where(t => t.HolidayAccountId == a.Id).ToList();
@@ -417,7 +433,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
                 a.Id, a.HolidayType,
                 a.EarningStart, a.EarningEnd, a.UsageStart, a.UsageEnd, a.TransferDeadline,
                 a.Status,
-                BalanceHours: mine.Sum(t => t.Hours),
+                BalanceHours: mine.Where(t => t.Type != AdjustmentType || t.TransactionDate <= today).Sum(t => t.Hours),
                 Months: months);
         }).ToList();
 
@@ -427,44 +443,233 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         return new HolidayBalanceDTO(userId, Open(Weeks1To5), Open(Week6), accountDtos);
     }
 
-    public WorkHour AddWorkHours(CreateWorkHourDTO dto, string? createdBy = null)
+    public WorkHour ChangeWorkHours(CreateWorkHourDTO dto, string? createdBy = null)
     {
         if (string.IsNullOrWhiteSpace(dto.UserId))
             throw new BadRequestException("UserId is required");
+
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var hasHistory = db.WorkHours.Any(w => w.UserId == dto.UserId);
+
+        if (hasHistory && dto.ValidFrom < today)
+            throw new BadRequestException("The change can only be valid from today or later");
+
+        if (hasHistory && dto.ValidFrom.DayOfWeek != DayOfWeek.Monday)
+            throw new BadRequestException("A schedule change must start on a monday");
+        
+        if (db.WorkHours.Any(w => w.UserId == dto.UserId && w.ValidFrom > dto.ValidFrom && w.IsActive))
+            throw new BadRequestException("A later schedule already exists for this employee");
+        
+        if (db.HolidayRequests.Any(r => r.UserId == dto.UserId && (r.Status == HolidayRequestStatus.Pending || r.Status == HolidayRequestStatus.CancellationRequested)))
+            throw new BadRequestException("The employee has undecided holiday requests that must be decided first");
+        
+        if (db.WorkHours.Any(w => w.UserId == dto.UserId && w.ValidFrom == dto.ValidFrom && w.IsActive))
+            throw new BadRequestException("An employee cannot have two work schedules with the same valid from date");
         
         EnsureUserExists(dto.UserId);
-        
+
         if (!db.Users.Any(u => u.UserId == dto.UserId && u.Role == UserRole.User))
             throw new BadRequestException(EmployeeOnlyError);
-        
-        decimal[] days = [dto.MonHours, dto.TueHours, dto.WedHours, dto.ThuHours, dto.FriHours, dto.SatHours, dto.SunHours];
-        if (days.Any(h => h < 0 || h > 24))
-            throw new BadRequestException("Hours per day must be between 0 and 24");
 
-        var row = new WorkHour
+        var mon = ParseDay(dto.Mon, "Monday");
+        var tue = ParseDay(dto.Tue, "Tuesday");
+        var wed = ParseDay(dto.Wed, "Wednesday");
+        var thu = ParseDay(dto.Thu, "Thursday");
+        var fri = ParseDay(dto.Fri, "Friday");
+
+        // The schedule that applies until the new one starts
+        var previous = db.WorkHours
+            .Where(w => w.UserId == dto.UserId && w.ValidFrom <= dto.ValidFrom && w.IsActive)
+            .OrderByDescending(w => w.ValidFrom)
+            .ThenByDescending(w => w.CreatedAt)
+            .ToList()
+            // Skip deactivated users
+            .FirstOrDefault(w => WeeklyHours(w) > 0);
+
+        var workHour = new WorkHour
         {
             Id = Guid.NewGuid(),
             UserId = dto.UserId,
             ValidFrom = dto.ValidFrom,
-            MonHours = dto.MonHours,
-            TueHours = dto.TueHours,
-            WedHours = dto.WedHours,
-            ThuHours = dto.ThuHours,
-            FriHours = dto.FriHours,
-            SatHours = dto.SatHours,
-            SunHours = dto.SunHours,
+            MonStart = mon.Start, MonEnd = mon.End,
+            TueStart = tue.Start, TueEnd = tue.End,
+            WedStart = wed.Start, WedEnd = wed.End,
+            ThuStart = thu.Start, ThuEnd = thu.End,
+            FriStart = fri.Start, FriEnd = fri.End,
             CreatedAt = clock.GetUtcNow().UtcDateTime
         };
-        db.Insert(row);
-       
-        activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded,
-            $"Arbejdstid for {UsernameOf(dto.UserId)} fra {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(row):0.##} timer/uge");
+        
+        if (WeeklyHours(workHour) == 0)
+            throw new BadRequestException("A schedule needs at least one working day");
+        
+        using var transaction = db.BeginTransaction();
+        db.Insert(workHour);
+        if (previous is not null)
+            ConvertBalances(previous, workHour, createdBy);
 
-        return row;
+        activityLog.Log(createdBy, ActivityLogActions.WorkHoursAdded, $"Arbejdstid for {UsernameOf(dto.UserId)} fra {dto.ValidFrom:dd.MM.yyyy}: {WeeklyHours(workHour):0.##} timer/uge");
+        transaction.Commit();
+
+        return workHour;
     }
+    
+    public WorkHour ToggleWorkSchedule(Guid id, string adminId)
+    {
+        var schedule = db.WorkHours.FirstOrDefault(w => w.Id == id) ?? throw new NotFoundException("The given work schedule was not found");
+
+        if (!schedule.IsActive && db.WorkHours.Any(w =>
+                w.Id != id &&
+                w.UserId == schedule.UserId &&
+                w.ValidFrom == schedule.ValidFrom &&
+                w.IsActive))
+            throw new BadRequestException("The employee already has an active work schedule with this valid from date");
+
+        using var transaction = db.BeginTransaction();
+
+        var newStatus = !schedule.IsActive;
+
+        db.WorkHours
+            .Where(w => w.Id == id)
+            .Set(w => w.IsActive, newStatus)
+            .Update();
+
+        activityLog.Log(
+            adminId,
+            ActivityLogActions.WorkHoursToggled,    
+            $"{(newStatus ? "Aktiverede" : "Deaktiverede")} arbejdstid for {UsernameOf(schedule.UserId)} fra {schedule.ValidFrom:dd.MM.yyyy}");
+
+        transaction.Commit();
+
+        schedule.IsActive = newStatus;
+
+        return schedule;
+    }
+
+    private static decimal AverageDayHours(WorkHour w)
+    {
+        var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday }
+            .Count(d => w.HoursOn(d) > 0);
+        return days == 0 ? 0 : WeeklyHours(w) / days;
+    }
+
+    private void ConvertBalances(WorkHour oldSchedule, WorkHour newSchedule, string? createdBy)
+    {
+        var oldDay = AverageDayHours(oldSchedule);
+        var newDay = AverageDayHours(newSchedule);
+        if (oldDay == 0 || newDay == 0 || oldDay == newDay)
+            return;
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var accounts = db.HolidayAccounts
+            .Where(a => a.UserId == newSchedule.UserId && a.Status == "open" && a.UsageEnd >= newSchedule.ValidFrom)
+            .ToList();
+
+        foreach (var account in accounts)
+        {
+            var balance = db.HolidayTransactions
+                .Where(t => t.HolidayAccountId == account.Id)
+                .Select(t => t.Hours)
+                .ToList()
+                .Sum();
+
+            var newBalance = RoundHours(balance * newDay / oldDay);
+            var change = newBalance - balance;
+            if (change == 0)
+                continue;
+
+            InsertAdjustment(account, newSchedule, change, 
+          $"Work schedule changed {newSchedule.ValidFrom:yyyy-MM-dd}: " + $"{balance:0.##} h = {RoundHours(balance / oldDay):0.##} days, now {newBalance:0.##} h", createdBy);
+        }
+    }
+    
+    
+    private void InsertAdjustment(HolidayAccount account, WorkHour newSchedule, decimal hours, string reason, string? createdBy)
+    {
+        db.Insert(new HolidayTransaction
+        {
+            Id = Guid.NewGuid(),
+            HolidayAccountId = account.Id,
+            UserId = newSchedule.UserId,
+            Type = AdjustmentType,
+            Hours = hours,
+            TransactionDate = newSchedule.ValidFrom,
+            WeeklyHoursUsed = WeeklyHours(newSchedule),
+            Reason = reason,
+            CreatedBy = createdBy,
+            CreatedAt = clock.GetUtcNow().UtcDateTime
+        });
+    }
+
+    // A schedule change converts the balance when it is saved
+    private void ConvertNewAccrual(HolidayAccount account, string userId, DateOnly month, decimal hours)
+    {
+        var monthEnd = month.AddMonths(1).AddDays(-1);
+        var schedules = db.WorkHours
+            .Where(w => w.UserId == userId && w.IsActive)
+            .OrderBy(w => w.ValidFrom)
+            .ThenBy(w => w.CreatedAt)
+            .ToList();
+
+        var current = hours;
+        WorkHour? previous = null;
+        foreach (var schedule in schedules)
+        {
+            // Only changes that start after this month, on an account that is still in use then
+            if (previous is not null && schedule.ValidFrom > monthEnd && account.UsageEnd >= schedule.ValidFrom)
+            {
+                var oldDay = AverageDayHours(previous);
+                var newDay = AverageDayHours(schedule);
+                if (oldDay > 0 && newDay > 0 && oldDay != newDay)
+                {
+                    var converted = RoundHours(current * newDay / oldDay);
+                    if (converted != current)
+                        InsertAdjustment(account, schedule, converted - current,
+                            $"Work schedule changed {schedule.ValidFrom:yyyy-MM-dd}: holiday earned for {month:yyyy-MM} " +
+                            $"{current:0.##} h -> {converted:0.##} h", null);
+                    current = converted;
+                }
+            }
+
+            if (WeeklyHours(schedule) > 0)
+                previous = schedule;
+        }
+    }
+
+    private record Adjustment(DateOnly Date, decimal Hours, DateOnly AccountStart, DateOnly UsageEnd);
+
+    private List<Adjustment> AdjustmentLines(string userId, string holidayType)
+        => (from t in db.HolidayTransactions
+            join a in db.HolidayAccounts on t.HolidayAccountId equals a.Id
+            where t.UserId == userId && t.Type == AdjustmentType && a.HolidayType == holidayType
+            select new { Date = t.TransactionDate, t.Hours, a.EarningStart, a.UsageStart, a.UsageEnd })
+            .ToList()
+            // Hours that are not usable yet (week 6 before its usage period) count from the usage start
+            .Select(x => new Adjustment(x.Date > x.UsageStart ? x.Date : x.UsageStart, x.Hours, x.EarningStart, x.UsageEnd))
+            .ToList();
+        
+    private static (string? Start, string? End) ParseDay(WorkDayDTO? day, string dayName)
+    {
+        var startText = day?.Start;
+        var endText = day?.End;
+        
+        if (string.IsNullOrWhiteSpace(startText) && string.IsNullOrWhiteSpace(endText))
+            return (null, null);
+        
+        if (string.IsNullOrWhiteSpace(startText) || string.IsNullOrWhiteSpace(endText))
+            throw new BadRequestException(dayName + ": both start and end time are required");
+        
+        if (!TimeOnly.TryParseExact(startText, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+            || !TimeOnly.TryParseExact(endText, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end))
+            throw new BadRequestException(dayName + ": times must be in the format HH:MM");
+
+        if (end <= start)
+            throw new BadRequestException(dayName + ": end time must be after start time");
+       
+        return (start.ToString("HH:mm", CultureInfo.InvariantCulture), end.ToString("HH:mm", CultureInfo.InvariantCulture));
+    }
+    
     public string UsernameOf(string userId)
         => db.Users.Where(u => u.UserId == userId).Select(u => u.Username).FirstOrDefault() ?? userId;
-
     
     public static decimal CalculateWeeks1To5Hours(decimal weeklyHours, decimal daysPerMonth)
         => Math.Round(daysPerMonth * weeklyHours / 5m, HourDecimals, MidpointRounding.AwayFromZero);
@@ -473,7 +678,9 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         => Math.Round(fullTimeHoursPerMonth * weeklyHours / FullTimeWeeklyHours, HourDecimals, MidpointRounding.AwayFromZero);
 
     public static decimal WeeklyHours(WorkHour w)
-        => w.MonHours + w.TueHours + w.WedHours + w.ThuHours + w.FriHours + w.SatHours + w.SunHours;
+        => RoundHours(
+            w.HoursOn(DayOfWeek.Monday) + w.HoursOn(DayOfWeek.Tuesday) + w.HoursOn(DayOfWeek.Wednesday) +
+            w.HoursOn(DayOfWeek.Thursday) + w.HoursOn(DayOfWeek.Friday));
 
     public static DateOnly HolidayYearStart(DateOnly date)
         => new(date.Month >= 9 ? date.Year : date.Year - 1, 9, 1);
@@ -721,7 +928,9 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             CreatedBy = null,
             CreatedAt = now
         });
-
+        
+        ConvertNewAccrual(account, userId, month, hours);
+        
         return true;
     }
 
@@ -769,7 +978,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         var lastDay = month.AddMonths(1).AddDays(-1);
 
         var schedules = db.WorkHours
-            .Where(w => w.UserId == userId && w.ValidFrom <= lastDay)
+            .Where(w => w.UserId == userId && w.ValidFrom <= lastDay && w.IsActive)
             .OrderBy(w => w.ValidFrom)
             .ThenBy(w => w.CreatedAt)
             .ToList();

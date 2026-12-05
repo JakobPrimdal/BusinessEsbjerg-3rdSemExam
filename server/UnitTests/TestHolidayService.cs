@@ -1,4 +1,5 @@
-﻿using Infrastructure.Entities;
+﻿using System.Globalization;
+using Infrastructure.Entities;
 using Service;
 
 namespace UnitTests;
@@ -53,10 +54,7 @@ public class TestHolidayService
     public void WeeklyHours_FiveDaysOf7Point4Hours_Returns37()
     {
         // Arrange
-        var workHour = new WorkHour
-        {
-            MonHours = 7.4m, TueHours = 7.4m, WedHours = 7.4m, ThuHours = 7.4m, FriHours = 7.4m
-        };
+        var workHour = Schedule(new DateOnly(2026, 1, 1), 7.4m);
 
         // Act
         decimal result = HolidayService.WeeklyHours(workHour);
@@ -100,12 +98,20 @@ public class TestHolidayService
         Assert.Equal(expected, HolidayService.RoundHours(hours));
     }
     
-    private static WorkHour Schedule(DateOnly validFrom, decimal hoursPerDay) => new()
+    private static WorkHour Schedule(DateOnly validFrom, decimal hoursPerDay)
     {
-        ValidFrom = validFrom,
-        MonHours = hoursPerDay, TueHours = hoursPerDay, WedHours = hoursPerDay,
-        ThuHours = hoursPerDay, FriHours = hoursPerDay
-    };
+        var end = new TimeOnly(8, 0).AddMinutes((double)(hoursPerDay * 60))
+            .ToString("HH:mm", CultureInfo.InvariantCulture);
+        return new WorkHour
+        {
+            ValidFrom = validFrom,
+            MonStart = "08:00", MonEnd = end,
+            TueStart = "08:00", TueEnd = end,
+            WedStart = "08:00", WedEnd = end,
+            ThuStart = "08:00", ThuEnd = end,
+            FriStart = "08:00", FriEnd = end
+        };
+    }
 
     [Fact]
     public void DaysPerSchedule_ScheduleFromBeforeTheMonth_CoversWholeMonth()

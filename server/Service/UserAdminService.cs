@@ -1,4 +1,5 @@
-﻿using Infrastructure;
+﻿using System.Globalization;
+using Infrastructure;
 using Infrastructure.Entities;
 using Infrastructure.Entities.Enums;
 using LinqToDB;
@@ -23,13 +24,18 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
     {
         var today = Today();
         var users = db.Users.ToList();
-        var hours = db.WorkHours.ToList();
 
         return users
             .OrderByDescending(u => u.IsActive)
             .ThenBy(u => u.Username)
             .Select(u => ToDTO(u,
-                CurrentOf(hours.Where(h => h.UserId == u.UserId), h => h.ValidFrom, h => h.CreatedAt, today)))
+                CurrentOf(
+                    db.WorkHours
+                        .Where(h => h.UserId == u.UserId && h.IsActive)
+                        .ToList(),
+                    h => h.ValidFrom,
+                    h => h.CreatedAt,
+                    today)))
             .ToList();
     }
 
@@ -41,10 +47,18 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
         var hours = db.WorkHours.Where(h => h.UserId == userId).ToList();
 
         return new AdminUserDetailDTO(
-            ToDTO(user, CurrentOf(hours, h => h.ValidFrom, h => h.CreatedAt, today)),
+            ToDTO(user, CurrentOf(hours.Where(h => h.IsActive), h => h.ValidFrom, h => h.CreatedAt, today)),
             hours.OrderByDescending(h => h.ValidFrom).ThenByDescending(h => h.CreatedAt)
-                .Select(h => new WorkHourDTO(h.Id, h.ValidFrom, h.MonHours, h.TueHours, h.WedHours, h.ThuHours,
-                    h.FriHours, HolidayService.WeeklyHours(h)))
+                .Select(wh => new WorkHourDTO(
+                    wh.Id,
+                    wh.ValidFrom,
+                    Day(wh.MonStart, wh.MonEnd),
+                    Day(wh.TueStart, wh.TueEnd),
+                    Day(wh.WedStart, wh.WedEnd),
+                    Day(wh.ThuStart, wh.ThuEnd),
+                    Day(wh.FriStart, wh.FriEnd),
+                    HolidayService.WeeklyHours(wh),
+                    wh.IsActive))
                 .ToList());
     }
 
@@ -161,7 +175,13 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
     {
         var today = Today();
         return ToDTO(user,
-            CurrentOf(db.WorkHours.Where(h => h.UserId == user.UserId).ToList(), h => h.ValidFrom, h => h.CreatedAt, today));
+            CurrentOf(
+                db.WorkHours
+                    .Where(h => h.UserId == user.UserId && h.IsActive)
+                    .ToList(),
+                h => h.ValidFrom,
+                h => h.CreatedAt,
+                today));
     }
 
     private static AdminUserDTO ToDTO(User user, WorkHour? hours)
@@ -173,4 +193,6 @@ public class UserAdminService(HolidayDb db, IActivityLogService activityLog, Tim
             hours is null ? null : HolidayService.WeeklyHours(hours));
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    
+    private static WorkDayDTO Day(string? start, string? end) => new(start, end);
 }
