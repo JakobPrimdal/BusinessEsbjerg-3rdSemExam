@@ -469,6 +469,64 @@ export interface HolidayRuleSetRequestDTO {
   otherHolidayNoticePeriodMonths?: number;
 }
 
+export interface HolidayTransferRequestDTO {
+  /** @format guid */
+  id?: string;
+  /** @format guid */
+  sourceHolidayAccountId?: string;
+  /** @format decimal */
+  hours?: number;
+  /** @format date */
+  agreementDate?: string;
+  status?: string;
+  /** @format date-time */
+  createdAt?: string;
+  decisionReason?: string | null;
+}
+
+export interface CreateHolidayTransferRequestDTO {
+  /** @format guid */
+  sourceHolidayAccountId?: string;
+  /** @format decimal */
+  hours?: number;
+  /** @format date */
+  agreementDate?: string;
+  writtenAgreementReference?: string;
+}
+
+export interface PendingHolidayTransferRequestDTO {
+  /** @format guid */
+  id?: string;
+  userId?: string;
+  username?: string;
+  holidayType?: string;
+  /** @format guid */
+  sourceHolidayAccountId?: string;
+  /** @format decimal */
+  hours?: number;
+  /** @format date */
+  agreementDate?: string;
+  writtenAgreementReference?: string;
+  /** @format date */
+  transferDeadline?: string;
+  /** @format date-time */
+  createdAt?: string;
+}
+
+export interface HolidayTransferDecisionDTO {
+  /** @format guid */
+  id?: string;
+  status?: string;
+  decidedBy?: string;
+  /** @format date-time */
+  decidedAt?: string;
+  decisionReason?: string | null;
+}
+
+export interface DenyHolidayTransferRequestDTO {
+  reason?: string | null;
+}
+
 export interface AdminUserDTO {
   userId?: string;
   username?: string;
@@ -837,12 +895,12 @@ export class Api<
      *
      * @tags Auth
      * @name AuthRegister
-     * @request POST:/Register
+     * @request POST:/auth/Register
      * @secure
      */
     authRegister: (data: RegisterRequestDTO, params: RequestParams = {}) =>
       this.request<UserDTO, any>({
-        path: `/Register`,
+        path: `/auth/Register`,
         method: "POST",
         body: data,
         secure: true,
@@ -856,11 +914,11 @@ export class Api<
      *
      * @tags Auth
      * @name AuthLogin
-     * @request POST:/Login
+     * @request POST:/auth/Login
      */
     authLogin: (data: LoginRequestDTO, params: RequestParams = {}) =>
       this.request<UserDTO, any>({
-        path: `/Login`,
+        path: `/auth/Login`,
         method: "POST",
         body: data,
         type: ContentType.Json,
@@ -873,11 +931,11 @@ export class Api<
      *
      * @tags Auth
      * @name AuthLogout
-     * @request POST:/Logout
+     * @request POST:/auth/Logout
      */
     authLogout: (params: RequestParams = {}) =>
       this.request<Blob, any>({
-        path: `/Logout`,
+        path: `/auth/Logout`,
         method: "POST",
         ...params,
       }),
@@ -887,12 +945,12 @@ export class Api<
      *
      * @tags Auth
      * @name AuthGetMe
-     * @request GET:/GetMe
+     * @request GET:/auth/GetMe
      * @secure
      */
     authGetMe: (params: RequestParams = {}) =>
       this.request<UserDTO, any>({
-        path: `/GetMe`,
+        path: `/auth/GetMe`,
         method: "GET",
         secure: true,
         format: "json",
@@ -904,12 +962,12 @@ export class Api<
      *
      * @tags Auth
      * @name AuthAdminCheck
-     * @request GET:/AdminCheck
+     * @request GET:/auth/AdminCheck
      * @secure
      */
     authAdminCheck: (params: RequestParams = {}) =>
       this.request<string, any>({
-        path: `/AdminCheck`,
+        path: `/auth/AdminCheck`,
         method: "GET",
         secure: true,
         format: "json",
@@ -1419,6 +1477,114 @@ export class Api<
         method: "GET",
         query: query,
         secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  holidayTransfer = {
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferCreateTransferRequest
+     * @request POST:/transfer/CreateTransferRequest
+     * @secure
+     */
+    holidayTransferCreateTransferRequest: (
+      data: CreateHolidayTransferRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferRequestDTO, any>({
+        path: `/transfer/CreateTransferRequest`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferGetMyTransferRequests
+     * @request GET:/transfer/GetMyTransferRequests
+     * @secure
+     */
+    holidayTransferGetMyTransferRequests: (params: RequestParams = {}) =>
+      this.request<HolidayTransferRequestDTO[], any>({
+        path: `/transfer/GetMyTransferRequests`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferGetPendingTransferRequests
+     * @request GET:/transfer/GetPendingTransferRequests
+     * @secure
+     */
+    holidayTransferGetPendingTransferRequests: (params: RequestParams = {}) =>
+      this.request<PendingHolidayTransferRequestDTO[], any>({
+        path: `/transfer/GetPendingTransferRequests`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferApproveTransferRequest
+     * @request POST:/transfer/ApproveTransferRequest
+     * @secure
+     */
+    holidayTransferApproveTransferRequest: (
+      query?: {
+        /** @format guid */
+        requestId?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferDecisionDTO, any>({
+        path: `/transfer/ApproveTransferRequest`,
+        method: "POST",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferDenyTransferRequest
+     * @request POST:/transfer/DenyTransferRequest
+     * @secure
+     */
+    holidayTransferDenyTransferRequest: (
+      data: DenyHolidayTransferRequestDTO,
+      query?: {
+        /** @format guid */
+        requestId?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferDecisionDTO, any>({
+        path: `/transfer/DenyTransferRequest`,
+        method: "POST",
+        query: query,
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

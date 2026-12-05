@@ -605,8 +605,8 @@ public class TestHolidayServiceWithDatabase : IDisposable
             .ToList();
 
         Assert.Equal(2, schedules.Count);
-        Assert.Single(schedules.Where(w => w.IsActive));
-        Assert.Single(schedules.Where(w => !w.IsActive));
+        Assert.Single(schedules, w => w.IsActive);
+        Assert.Single(schedules, w => !w.IsActive);
     }
 
     [Fact]

@@ -32,6 +32,9 @@ export function Header() {
                                 <NavLink to="/ferie/mine" className={navClass}>
                                     Mine anmodninger
                                 </NavLink>
+                                <NavLink to="/ferie/overfoersel" className={navClass}>
+                                    Overfør ferie
+                                </NavLink>
                             </>
                         )}
                         {isAccountant && (
@@ -42,6 +45,11 @@ export function Header() {
                         {isAccountant && (
                             <NavLink to="/ferie/annulleringer" className={navClass}>
                                 Annulleringer
+                            </NavLink>
+                        )}
+                        {isAccountant && (
+                            <NavLink to="/ferie/overfoerselsanmodninger" className={navClass}>
+                                Overførsler
                             </NavLink>
                         )}
 

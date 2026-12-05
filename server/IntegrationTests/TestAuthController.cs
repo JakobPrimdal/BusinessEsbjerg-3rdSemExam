@@ -49,7 +49,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
 
     private static async Task LoginAsync(HttpClient client, string username, string password)
     {
-        var response = await client.PostAsJsonAsync("/Login", new LoginRequestDTO(username, password));
+        var response = await client.PostAsJsonAsync("auth/Login", new LoginRequestDTO(username, password));
         response.EnsureSuccessStatusCode(); // the jwt cookie is now stored in this client
     }
 
@@ -63,7 +63,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var adminClient = factory.CreateClient(HttpsClient);
         await LoginAsync(adminClient, AdminUsername, AdminPassword);
 
-        var response = await adminClient.PostAsJsonAsync("/Register", new RegisterRequestDTO(username, UserPassword, role));
+        var response = await adminClient.PostAsJsonAsync("auth/Register", new RegisterRequestDTO(username, UserPassword, role));
         response.EnsureSuccessStatusCode();
 
         return username;
@@ -98,7 +98,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var request = new LoginRequestDTO(AdminUsername, AdminPassword);
 
         // Act
-        var response = await _client.PostAsJsonAsync("/Login", request);
+        var response = await _client.PostAsJsonAsync("auth/Login", request);
         var user = await response.Content.ReadFromJsonAsync<UserDTO>();
 
         // Assert: correct user returned
@@ -124,7 +124,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var request = new LoginRequestDTO(username, password);
 
         // Act
-        var response = await _client.PostAsJsonAsync("/Login", request);
+        var response = await _client.PostAsJsonAsync("auth/Login", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -143,7 +143,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var request = new RegisterRequestDTO(username, UserPassword, "User");
 
         // Act
-        var response = await _client.PostAsJsonAsync("/Register", request);
+        var response = await _client.PostAsJsonAsync("auth/Register", request);
         var created = await response.Content.ReadFromJsonAsync<UserDTO>();
 
         // Assert: user was created
@@ -155,7 +155,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         // Act & Assert: the new user can log in - proves it was saved and the password was hashed correctly
         var newUserClient = factory.CreateClient(HttpsClient);
         await LoginAsync(newUserClient, username, UserPassword);
-        var me = await newUserClient.GetFromJsonAsync<UserDTO>("/GetMe");
+        var me = await newUserClient.GetFromJsonAsync<UserDTO>("auth/GetMe");
         Assert.Equal(created.UserId, me!.UserId);
     }
 
@@ -167,7 +167,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var request = new RegisterRequestDTO("validname" + Guid.NewGuid().ToString("N")[..6], "123456", "User");
 
         // Act
-        var response = await _client.PostAsJsonAsync("/Register", request);
+        var response = await _client.PostAsJsonAsync("auth/Register", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -183,7 +183,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var request = new RegisterRequestDTO(existingUsername, UserPassword, "User");
 
         // Act
-        var response = await _client.PostAsJsonAsync("/Register", request);
+        var response = await _client.PostAsJsonAsync("auth/Register", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -201,7 +201,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var request = new RegisterRequestDTO("user" + Guid.NewGuid().ToString("N")[..10], UserPassword, role);
 
         // Act
-        var response = await _client.PostAsJsonAsync("/Register", request);
+        var response = await _client.PostAsJsonAsync("auth/Register", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -217,11 +217,11 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         var username = "user" + Guid.NewGuid().ToString("N")[..10];
 
         // Act
-        await _client.PostAsJsonAsync("/Register", new RegisterRequestDTO(username, UserPassword, "Admin"));
+        await _client.PostAsJsonAsync("auth/Register", new RegisterRequestDTO(username, UserPassword, "Admin"));
 
         // Assert: the rejected user must not be able to log in
         var response = await factory.CreateClient(HttpsClient)
-            .PostAsJsonAsync("/Login", new LoginRequestDTO(username, UserPassword));
+            .PostAsJsonAsync("auth/Login", new LoginRequestDTO(username, UserPassword));
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
@@ -235,7 +235,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         await LoginAsync(_client, username, UserPassword);
 
         // Act
-        var response = await _client.GetAsync("/GetMe");
+        var response = await _client.GetAsync("auth/GetMe");
         var me = await response.Content.ReadFromJsonAsync<UserDTO>();
 
         // Assert
@@ -252,10 +252,10 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         // Arrange
         var username = await CreateUserAsync();
         await LoginAsync(_client, username, UserPassword);
-        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/GetMe")).StatusCode); // sanity check: logged in
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("auth/GetMe")).StatusCode); // sanity check: logged in
 
         // Act
-        var response = await _client.PostAsync("/Logout", content: null);
+        var response = await _client.PostAsync("auth/Logout", content: null);
 
         // Assert: server tells the browser to delete the cookie
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -264,7 +264,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         Assert.Contains("expires=Thu, 01 Jan 1970", jwtCookie, StringComparison.OrdinalIgnoreCase);
 
         // Assert: the client dropped the cookie, so we are logged out now
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/GetMe")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("auth/GetMe")).StatusCode);
     }
 
     // GET /AdminCheck tests
@@ -276,7 +276,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         await LoginAsAdminAsync();
 
         // Act
-        var response = await _client.GetAsync("/AdminCheck");
+        var response = await _client.GetAsync("auth/AdminCheck");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -286,9 +286,9 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
     // Authorization - all protected endpoints
 
     [Theory]
-    [InlineData("GET", "/GetMe")]
-    [InlineData("GET", "/AdminCheck")]
-    [InlineData("POST", "/Register")]
+    [InlineData("GET", "auth/GetMe")]
+    [InlineData("GET", "auth/AdminCheck")]
+    [InlineData("POST", "auth/Register")]
     [InlineData("GET", "/activitylog/GetActivityLog")]
     [InlineData("GET", "/activitylog/GetUsers")]
     public async Task ProtectedEndpoints_WithoutLogin_Return401(string method, string path)
@@ -306,8 +306,8 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
     }
 
     [Theory]
-    [InlineData("GET", "/AdminCheck")]
-    [InlineData("POST", "/Register")]
+    [InlineData("GET", "auth/AdminCheck")]
+    [InlineData("POST", "auth/Register")]
     public async Task AdminOnlyEndpoints_AsNonAdmin_Return403(string method, string path)
     {
         // Arrange: logged in, but not as an Admin

@@ -18,6 +18,8 @@ import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
 import { UsersPage } from "@/pages/UsersPage";
 import { EditUserPage } from "@/pages/EditUserPage";
 import { ExpiringHolidayPage} from "@/pages/ExpiredHolidayPage";
+import { TransferRequestPage } from "@/pages/TransferRequestPage";
+import { PendingTransferRequestsPage } from "@/pages/PendingTransferRequestsPage";
 
 function ExpiredHolidayPage() {
     return null;
@@ -69,6 +71,22 @@ export function App() {
                     element={
                         <RequireRole role={UserRole.Accountant}>
                             <CancellationRequestsPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/ferie/overfoersel"
+                    element={
+                        <RequireRole role={UserRole.User}>
+                            <TransferRequestPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/ferie/overfoerselsanmodninger"
+                    element={
+                        <RequireRole role={UserRole.Accountant}>
+                            <PendingTransferRequestsPage />
                         </RequireRole>
                     }
                 />
