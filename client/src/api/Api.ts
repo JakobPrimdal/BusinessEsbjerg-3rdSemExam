@@ -70,6 +70,33 @@ export interface LoginRequestDTO {
   password?: string;
 }
 
+export interface ClosedDayResponseDTO {
+  /** @format guid */
+  id?: string;
+  name?: string;
+  type?: ClosedDayType;
+  /** @format date */
+  date?: string;
+  isRecurring?: boolean;
+  /** @format date */
+  recurringUntil?: string | null;
+  /** @format date-time */
+  createdAt?: string;
+  /** @format date-time */
+  updatedAt?: string | null;
+  isDeleted?: boolean;
+}
+
+export interface ClosedDayRequestDTO {
+  name?: string;
+  type?: ClosedDayType;
+  /** @format date */
+  date?: string;
+  isRecurring?: boolean;
+  /** @format date */
+  recurringUntil?: string | null;
+}
+
 export interface HolidayBalanceDTO {
   userId?: string;
   /** @format decimal */
@@ -106,22 +133,6 @@ export interface MonthlyHolidayDTO {
   hours?: number;
   /** @format decimal */
   weeklyHours?: number | null;
-}
-
-export interface CreateWorkHourDTO {
-  userId?: string;
-  /** @format date */
-  validFrom?: string;
-  mon?: WorkDayDTO;
-  tue?: WorkDayDTO;
-  wed?: WorkDayDTO;
-  thu?: WorkDayDTO;
-  fri?: WorkDayDTO;
-}
-
-export interface WorkDayDTO {
-  start?: string | null;
-  end?: string | null;
 }
 
 export interface HolidayRequestPreviewDTO {
@@ -263,33 +274,6 @@ export interface CancellationDecisionDTO {
 
 export interface DenyCancellationDTO {
   reason?: string | null;
-}
-
-export interface ClosedDayResponseDTO {
-  /** @format guid */
-  id?: string;
-  name?: string;
-  type?: ClosedDayType;
-  /** @format date */
-  date?: string;
-  isRecurring?: boolean;
-  /** @format date */
-  recurringUntil?: string | null;
-  /** @format date-time */
-  createdAt?: string;
-  /** @format date-time */
-  updatedAt?: string | null;
-  isDeleted?: boolean;
-}
-
-export interface ClosedDayRequestDTO {
-  name?: string;
-  type?: ClosedDayType;
-  /** @format date */
-  date?: string;
-  isRecurring?: boolean;
-  /** @format date */
-  recurringUntil?: string | null;
 }
 
 export interface ExpiredHolidayDTO {
@@ -514,8 +498,24 @@ export interface WorkHourDTO {
   isActive?: boolean;
 }
 
+export interface WorkDayDTO {
+  start?: string | null;
+  end?: string | null;
+}
+
 export interface ChangeRoleDTO {
   role?: string;
+}
+
+export interface CreateWorkHourDTO {
+  userId?: string;
+  /** @format date */
+  validFrom?: string;
+  mon?: WorkDayDTO;
+  tue?: WorkDayDTO;
+  wed?: WorkDayDTO;
+  thu?: WorkDayDTO;
+  fri?: WorkDayDTO;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -916,6 +916,97 @@ export class Api<
         ...params,
       }),
   };
+  closedDay = {
+    /**
+     * No description
+     *
+     * @tags ClosedDay
+     * @name ClosedDayGetClosedDays
+     * @request GET:/closedday/GetClosedDays
+     * @secure
+     */
+    closedDayGetClosedDays: (params: RequestParams = {}) =>
+      this.request<ClosedDayResponseDTO[], any>({
+        path: `/closedday/GetClosedDays`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags ClosedDay
+     * @name ClosedDayCreateClosedDay
+     * @request POST:/closedday/CreateClosedDay
+     * @secure
+     */
+    closedDayCreateClosedDay: (
+      data: ClosedDayRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<ClosedDayResponseDTO, any>({
+        path: `/closedday/CreateClosedDay`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags ClosedDay
+     * @name ClosedDayUpdateClosedDay
+     * @request POST:/closedday/UpdateClosedDay
+     * @secure
+     */
+    closedDayUpdateClosedDay: (
+      data: ClosedDayRequestDTO,
+      query?: {
+        /** @format guid */
+        id?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ClosedDayResponseDTO, any>({
+        path: `/closedday/UpdateClosedDay`,
+        method: "POST",
+        query: query,
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags ClosedDay
+     * @name ClosedDayToggleDelete
+     * @request POST:/closedday/ToggleDelete
+     * @secure
+     */
+    closedDayToggleDelete: (
+      query?: {
+        /** @format guid */
+        id?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ClosedDayResponseDTO, any>({
+        path: `/closedday/ToggleDelete`,
+        method: "POST",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
   holiday = {
     /**
      * No description
@@ -948,50 +1039,6 @@ export class Api<
         method: "GET",
         secure: true,
         format: "json",
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags Holiday
-     * @name HolidayChangeWorkHours
-     * @request POST:/holiday/ChangeWorkHours
-     * @secure
-     */
-    holidayChangeWorkHours: (
-      data: CreateWorkHourDTO,
-      params: RequestParams = {},
-    ) =>
-      this.request<Blob, any>({
-        path: `/holiday/ChangeWorkHours`,
-        method: "POST",
-        body: data,
-        secure: true,
-        type: ContentType.Json,
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags Holiday
-     * @name HolidayToggleWorkSchedule
-     * @request POST:/holiday/ToggleWorkSchedule
-     * @secure
-     */
-    holidayToggleWorkSchedule: (
-      query?: {
-        /** @format guid */
-        id?: string;
-      },
-      params: RequestParams = {},
-    ) =>
-      this.request<Blob, any>({
-        path: `/holiday/ToggleWorkSchedule`,
-        method: "POST",
-        query: query,
-        secure: true,
         ...params,
       }),
 
@@ -1217,94 +1264,6 @@ export class Api<
      * No description
      *
      * @tags Holiday
-     * @name HolidayGetClosedDays
-     * @request GET:/holiday/GetClosedDays
-     */
-    holidayGetClosedDays: (params: RequestParams = {}) =>
-      this.request<ClosedDayResponseDTO[], any>({
-        path: `/holiday/GetClosedDays`,
-        method: "GET",
-        format: "json",
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags Holiday
-     * @name HolidayCreateClosedDay
-     * @request POST:/holiday/CreateClosedDay
-     * @secure
-     */
-    holidayCreateClosedDay: (
-      data: ClosedDayRequestDTO,
-      params: RequestParams = {},
-    ) =>
-      this.request<ClosedDayResponseDTO, any>({
-        path: `/holiday/CreateClosedDay`,
-        method: "POST",
-        body: data,
-        secure: true,
-        type: ContentType.Json,
-        format: "json",
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags Holiday
-     * @name HolidayUpdateClosedDay
-     * @request POST:/holiday/UpdateClosedDay
-     * @secure
-     */
-    holidayUpdateClosedDay: (
-      data: ClosedDayRequestDTO,
-      query?: {
-        /** @format guid */
-        id?: string;
-      },
-      params: RequestParams = {},
-    ) =>
-      this.request<ClosedDayResponseDTO, any>({
-        path: `/holiday/UpdateClosedDay`,
-        method: "POST",
-        query: query,
-        body: data,
-        secure: true,
-        type: ContentType.Json,
-        format: "json",
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags Holiday
-     * @name HolidayToggleDelete
-     * @request POST:/holiday/ToggleDelete
-     * @secure
-     */
-    holidayToggleDelete: (
-      query?: {
-        /** @format guid */
-        id?: string;
-      },
-      params: RequestParams = {},
-    ) =>
-      this.request<ClosedDayResponseDTO, any>({
-        path: `/holiday/ToggleDelete`,
-        method: "POST",
-        query: query,
-        secure: true,
-        format: "json",
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags Holiday
      * @name HolidayGetExpiredHoliday
      * @request GET:/holiday/GetExpiredHoliday
      * @secure
@@ -1341,12 +1300,12 @@ export class Api<
      *
      * @tags HolidayRuleSet
      * @name HolidayRuleSetGetHolidayRuleSets
-     * @request GET:/GetHolidayRuleSets
+     * @request GET:/ruleset/GetHolidayRuleSets
      * @secure
      */
     holidayRuleSetGetHolidayRuleSets: (params: RequestParams = {}) =>
       this.request<HolidayRuleSetResponseDTO[], any>({
-        path: `/GetHolidayRuleSets`,
+        path: `/ruleset/GetHolidayRuleSets`,
         method: "GET",
         secure: true,
         format: "json",
@@ -1358,12 +1317,12 @@ export class Api<
      *
      * @tags HolidayRuleSet
      * @name HolidayRuleSetGetCurrent
-     * @request GET:/GetCurrent
+     * @request GET:/ruleset/GetCurrent
      * @secure
      */
     holidayRuleSetGetCurrent: (params: RequestParams = {}) =>
       this.request<HolidayRuleSetResponseDTO, any>({
-        path: `/GetCurrent`,
+        path: `/ruleset/GetCurrent`,
         method: "GET",
         secure: true,
         format: "json",
@@ -1375,7 +1334,7 @@ export class Api<
      *
      * @tags HolidayRuleSet
      * @name HolidayRuleSetGetHolidayRuleSetByDate
-     * @request GET:/GetHolidayRuleSetByDate
+     * @request GET:/ruleset/GetHolidayRuleSetByDate
      * @secure
      */
     holidayRuleSetGetHolidayRuleSetByDate: (
@@ -1386,7 +1345,7 @@ export class Api<
       params: RequestParams = {},
     ) =>
       this.request<HolidayRuleSetResponseDTO, any>({
-        path: `/GetHolidayRuleSetByDate`,
+        path: `/ruleset/GetHolidayRuleSetByDate`,
         method: "GET",
         query: query,
         secure: true,
@@ -1399,7 +1358,7 @@ export class Api<
      *
      * @tags HolidayRuleSet
      * @name HolidayRuleSetCreateHolidayRuleSet
-     * @request POST:/CreateHolidayRuleSet
+     * @request POST:/ruleset/CreateHolidayRuleSet
      * @secure
      */
     holidayRuleSetCreateHolidayRuleSet: (
@@ -1407,7 +1366,7 @@ export class Api<
       params: RequestParams = {},
     ) =>
       this.request<HolidayRuleSetResponseDTO, any>({
-        path: `/CreateHolidayRuleSet`,
+        path: `/ruleset/CreateHolidayRuleSet`,
         method: "POST",
         body: data,
         secure: true,
@@ -1421,7 +1380,7 @@ export class Api<
      *
      * @tags HolidayRuleSet
      * @name HolidayRuleSetToggleActive
-     * @request POST:/ToggleActive
+     * @request POST:/ruleset/ToggleActive
      * @secure
      */
     holidayRuleSetToggleActive: (
@@ -1432,7 +1391,7 @@ export class Api<
       params: RequestParams = {},
     ) =>
       this.request<HolidayRuleSetResponseDTO, any>({
-        path: `/ToggleActive`,
+        path: `/ruleset/ToggleActive`,
         method: "POST",
         query: query,
         secure: true,
@@ -1445,7 +1404,7 @@ export class Api<
      *
      * @tags HolidayRuleSet
      * @name HolidayRuleSetGetRulesById
-     * @request GET:/GetRulesById
+     * @request GET:/ruleset/GetRulesById
      * @secure
      */
     holidayRuleSetGetRulesById: (
@@ -1456,7 +1415,7 @@ export class Api<
       params: RequestParams = {},
     ) =>
       this.request<HolidayRuleSetResponseDTO, any>({
-        path: `/GetRulesById`,
+        path: `/ruleset/GetRulesById`,
         method: "GET",
         query: query,
         secure: true,
@@ -1553,6 +1512,51 @@ export class Api<
         method: "POST",
         secure: true,
         format: "json",
+        ...params,
+      }),
+  };
+  workSchedule = {
+    /**
+     * No description
+     *
+     * @tags WorkSchedule
+     * @name WorkScheduleChangeWorkHours
+     * @request POST:/workschedule/ChangeWorkHours
+     * @secure
+     */
+    workScheduleChangeWorkHours: (
+      data: CreateWorkHourDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/workschedule/ChangeWorkHours`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WorkSchedule
+     * @name WorkScheduleToggleWorkSchedule
+     * @request POST:/workschedule/ToggleWorkSchedule
+     * @secure
+     */
+    workScheduleToggleWorkSchedule: (
+      query?: {
+        /** @format guid */
+        id?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/workschedule/ToggleWorkSchedule`,
+        method: "POST",
+        query: query,
+        secure: true,
         ...params,
       }),
   };

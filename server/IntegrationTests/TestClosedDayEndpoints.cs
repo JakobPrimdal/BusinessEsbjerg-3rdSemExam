@@ -76,7 +76,7 @@ public class ApiFactory : WebApplicationFactory<Program>
 
 public class ClosedDayEndpointTests : IClassFixture<ApiFactory>
 {
-    private const string Route = "holiday/";
+    private const string Route = "closedday/";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

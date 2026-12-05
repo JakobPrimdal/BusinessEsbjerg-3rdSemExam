@@ -9,26 +9,26 @@ namespace Api.Controllers;
 [Authorize]
 public class HolidayRuleSetController(IHolidayRuleSetService ruleSetService) : ControllerBase
 {
-    [HttpGet(nameof(GetHolidayRuleSets))]
+    [HttpGet("ruleset/" + nameof(GetHolidayRuleSets))]
     public ActionResult<IReadOnlyList<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO>> GetHolidayRuleSets()
     {
         return Ok(ruleSetService.GetAllRuleSets());
     }
 
-    [HttpGet(nameof(GetCurrent))]
+    [HttpGet("ruleset/" + nameof(GetCurrent))]
     public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetCurrent()
     {
         return ruleSetService.GetCurrentRuleSet()!;
     }
 
-    [HttpGet(nameof(GetHolidayRuleSetByDate))]
+    [HttpGet("ruleset/" + nameof(GetHolidayRuleSetByDate))]
     public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetHolidayRuleSetByDate(DateOnly date)
     {
         return ruleSetService.GetRulesForDate(date)!;
     }
 
     [Authorize(Roles = "Admin")]
-    [HttpPost(nameof(CreateHolidayRuleSet))]
+    [HttpPost("ruleset/" + nameof(CreateHolidayRuleSet))]
     public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> CreateHolidayRuleSet([FromBody] HolidayRuleSetDTOs.HolidayRuleSetRequestDTO dto)
     {
         var createdBy = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name;
@@ -37,13 +37,13 @@ public class HolidayRuleSetController(IHolidayRuleSetService ruleSetService) : C
     }
 
     [Authorize(Roles = "Admin")]
-    [HttpPost(nameof(ToggleActive))]
+    [HttpPost("ruleset/" + nameof(ToggleActive))]
     public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> ToggleActive(Guid id)
     {
         return ruleSetService.ToggleActive(id);
     }
 
-    [HttpGet(nameof(GetRulesById))]
+    [HttpGet("ruleset/" + nameof(GetRulesById))]
     public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetRulesById(Guid id)
     {
         return ruleSetService.GetRulesById(id);

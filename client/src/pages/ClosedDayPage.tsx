@@ -47,7 +47,7 @@ export function ClosedDaysPage() {
 
     const load = useCallback(async () => {
         try {
-            const { data } = await api.holiday.holidayGetClosedDays();
+            const { data } = await api.closedDay.closedDayGetClosedDays();
             setClosedDays(data);
             setError(null);
         } catch (err) {
@@ -94,10 +94,10 @@ export function ClosedDaysPage() {
         setBusy(true);
         try {
             if (editingId) {
-                await api.holiday.holidayUpdateClosedDay(body, { id: editingId });
+                await api.closedDay.closedDayUpdateClosedDay(body, { id: editingId });
                 setSuccess(`Lukkedagen "${body.name}" er opdateret`);
             } else {
-                await api.holiday.holidayCreateClosedDay(body);
+                await api.closedDay.closedDayCreateClosedDay(body);
                 setSuccess(`Lukkedagen "${body.name}" er oprettet`);
             }
             resetForm();
@@ -116,7 +116,7 @@ export function ClosedDaysPage() {
         setError(null);
         setSuccess(null);
         try {
-            await api.holiday.holidayToggleDelete({ id: cd.id });
+            await api.closedDay.closedDayToggleDelete({ id: cd.id });
             if (editingId === cd.id) resetForm();
             await load();
         } catch (err) {
