@@ -363,4 +363,52 @@ public class TestHolidayTransferService : IDisposable
         Assert.Equal(transferAccountStart, allocatedPart.AccountStart);
         Assert.Equal(5m, allocatedPart.Hours);
     }
+    
+    [Fact]
+    public void CreateTransferRequest_TransferDisabled_ThrowsBadRequest()
+    {
+        // Arrange
+        var (userId, accountId) = CreateTestScenario();
+
+        var ruleSet = _db.HolidayRuleSets.First();
+        ruleSet.HolidayTransferEnabled = false;
+        _db.Update(ruleSet);
+
+        var dto = CreateRequestDTO(accountId, 20m);
+
+        // Act
+        var exception = Assert.Throws<BadRequestException>(() => _transferService.CreateTransferRequest(userId, dto));
+
+        // Assert
+        Assert.Contains("5th and 6th weeks", exception.Message);
+        Assert.Empty(_db.HolidayTransferRequests.ToList());
+    }
+    
+    [Fact]
+    public void ApproveTransferRequest_TransferDisabled_ThrowsBadRequest()
+    {
+        // Arrange
+        var (userId, accountId) = CreateTestScenario();
+
+        var request = _transferService.CreateTransferRequest(userId, CreateRequestDTO(accountId, 20m));
+
+        var ruleSet = _db.HolidayRuleSets.First();
+        ruleSet.HolidayTransferEnabled = false;
+        _db.Update(ruleSet);
+
+        var accountantId = CreateUser();
+
+        // Act
+        Assert.Throws<BadRequestException>(() => _decisionService.Approve(request.Id, accountantId));
+
+        // Assert
+        var savedRequest = _db.HolidayTransferRequests
+            .First(r => r.Id == request.Id);
+
+        Assert.Equal(HolidayTransferRequestStatus.Pending, savedRequest.Status);
+
+        Assert.Empty(_db.HolidayTransactions
+            .Where(t => t.Type == "transfer_out" || t.Type == "transfer_in")
+            .ToList());
+    }
 }
