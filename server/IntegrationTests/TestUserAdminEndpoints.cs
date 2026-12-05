@@ -126,7 +126,7 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
     {
         var (user, client) = await CreateAndLoginAsync();
 
-        var response = await client.PostAsJsonAsync("/holiday/ChangeWorkHours", Schedule(user.UserId));
+        var response = await client.PostAsJsonAsync("/workschedule/ChangeWorkHours", Schedule(user.UserId));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -145,7 +145,7 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
         var accountant = factory.CreateClient(Https);
         (await accountant.PostAsJsonAsync("/Login", new LoginRequestDTO(name, Password))).EnsureSuccessStatusCode();
 
-        var response = await accountant.PostAsJsonAsync("/holiday/ChangeWorkHours", Schedule(employee.UserId));
+        var response = await accountant.PostAsJsonAsync("/workschedule/ChangeWorkHours", Schedule(employee.UserId));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 

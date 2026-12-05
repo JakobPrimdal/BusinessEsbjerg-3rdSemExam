@@ -201,7 +201,7 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
 
         setBusy(true);
         try {
-            await api.holiday.holidayChangeWorkHours({
+            await api.workSchedule.workScheduleChangeWorkHours({
                 userId,
                 validFrom,
                 mon: day(times.mon),
@@ -223,7 +223,7 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
         setTogglingId(id);
 
         try {
-            await api.holiday.holidayToggleWorkSchedule({ id });
+            await api.workSchedule.workScheduleToggleWorkSchedule({ id });
 
             await onSaved(
                 isActive ? "Arbejdstidsplanen er deaktiveret." : "Arbejdstidsplanen er genaktiveret."
