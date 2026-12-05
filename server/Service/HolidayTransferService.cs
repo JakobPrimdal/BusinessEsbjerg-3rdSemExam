@@ -88,7 +88,8 @@ public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityL
             request.Hours,
             request.AgreementDate,
             request.Status,
-            request.CreatedAt);
+            request.CreatedAt,
+            request.DecisionReason);
     }
 
 
@@ -104,7 +105,8 @@ public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityL
                 r.Hours,
                 r.AgreementDate,
                 r.Status,
-                r.CreatedAt))
+                r.CreatedAt,
+                r.DecisionReason))
             .ToList();
     }
 

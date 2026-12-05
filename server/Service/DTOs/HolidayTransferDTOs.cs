@@ -13,7 +13,8 @@ public record HolidayTransferRequestDTO(
     decimal Hours,
     DateOnly AgreementDate,
     string Status,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    string? DecisionReason
 );
 
 public record PendingHolidayTransferRequestDTO(

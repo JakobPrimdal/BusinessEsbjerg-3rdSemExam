@@ -481,6 +481,7 @@ export interface HolidayTransferRequestDTO {
   status?: string;
   /** @format date-time */
   createdAt?: string;
+  decisionReason?: string | null;
 }
 
 export interface CreateHolidayTransferRequestDTO {

@@ -214,6 +214,9 @@ export function TransferRequestPage() {
                                             <TableCell>{formatDate(r.agreementDate)}</TableCell>
                                             <TableCell>
                                                 <Badge variant={statusVariant(r.status)}>{statusLabels[r.status ?? ""] ?? r.status}</Badge>
+                                                {r.status === "denied" && r.decisionReason && (
+                                                    <p className="mt-1 text-sm text-muted-foreground">Begrundelse: {r.decisionReason}</p>
+                                                )}
                                             </TableCell>
                                             <TableCell>{formatDate(r.createdAt?.slice(0, 10))}</TableCell>
                                         </TableRow>
