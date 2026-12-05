@@ -53,7 +53,6 @@ builder.Services.AddScoped<AdminSeeder>();
 builder.Services.AddScoped<DemoDataSeeder>();
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<HolidayService>();
 builder.Services.AddHostedService<MonthlyHolidayScheduler>();
 
 builder.Services.AddControllers();

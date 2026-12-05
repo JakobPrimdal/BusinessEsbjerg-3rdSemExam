@@ -28,7 +28,7 @@ public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityL
         if (!ruleSet.HolidayTransferEnabled)
             throw new BadRequestException("Only the 5th and 6th weeks of holiday can be transferred");
 
-        var maximumHours = MaximumTransferHours(account, ruleSet, today);
+        var maximumHours = MaximumTransferHours(account, ruleSet, dto.AgreementDate);
 
         if (dto.Hours <= 0 || dto.Hours != HolidayService.RoundHours(dto.Hours))
             throw new BadRequestException("The number of hours must be positive and have no more than two decimal places");
@@ -127,7 +127,7 @@ public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityL
         if (!ruleSet.HolidayTransferEnabled)
             throw new BadRequestException("Holiday transfers are not enabled in the applicable rule set");
 
-        var maximumHours = MaximumTransferHours(account, ruleSet, today);
+        var maximumHours = MaximumTransferHours(account, ruleSet, request.AgreementDate);
 
         var committedHours = db.HolidayTransferRequests
             .Where(r =>
