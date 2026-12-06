@@ -1,12 +1,14 @@
 # 3rd Semester Exam, Computer Science AP
-## Client: Business Esbjerg
+### Real World Client: Business Esbjerg
 
-## Goal/Problem/Description:
-* TBA
+## Project Description:
+The purpose of this project is to develop a centralized holiday and absence management system that streamlines processes and provides a reliable overview of employee holiday resources. 
+For Business Esbjerg to use instead of their current system, which consists of spreadsheets and email correspondence.
 
-## Requirements:
-* .NET 10 SDK
-* Rest TBA
+Our solution is designed with an emphasis on data integrity and maintainability, ensuring that changes to holiday rules and employee working conditions do not affect historical calculations or previously recorded activities.
+
+But also with the possibility of legislation changes in the future. 
+This means that every variable that makes up any holiday ruleset (A holiday ruleset being the set of holiday rules that make up the legislation) can be changed by the admin user.
 
 
 ## Project Architecture
@@ -56,17 +58,55 @@ This separation means that the business logic does not need to know how the data
 * Makes responsibilities and dependencies more explicit.
 
 #### Dependency Injection
-* TBA
+The backend uses ASP.NET Core's built-in dependency injection container. 
+All registrations are collected in one place, `server/API/Program.cs`, and every class receives its dependencies through its constructor.
+
+The lifetimes are chosen by what each class holds:
+
+| Lifetime    | Registered types                                                                                          | Why                                                                                   |
+|-------------|-----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `Scoped`    | `LoginDb`, `HolidayDb`, the services (e.g. `HolidayService`, `AuthService`, `ClosedDayService`), the seeders | A new instance per HTTP request, so each request gets its own database connection.   |
+| `Singleton` | `IPasswordHasher`, `ITokenService`, `JwtSettings`, `TimeProvider`                                         | Stateless or read-only after startup, so one shared instance is enough.               |
 
 
 ### Frontend Architecture
 
-* TBA
+#### Folder structure (`client/src`)
+| Folder         | Responsibility                                                                                                |
+|----------------|---------------------------------------------------------------------------------------------------------------|
+| `pages/`       | One component per screen/route, for example `MyBalancePage`, `RequestHolidayPage` and `RuleSetsPage`.         |
+| `components/`  | Reusable components such as `Header` and `RuleWarnings`. `components/ui/` holds the shadcn/ui components.     |
+| `api/`         | `Api.ts` (generated, not made by hand), `client.ts` (configures the client) and `errors.ts` (error messages). |
+| `auth/`        | `AuthContext` (who is logged in) and `RequireRole` (route guard).                                             |
+| `holiday/`     | Pure helper functions for balances, rule sets and warnings, with no React code so they are easy to test.      |
+| `activity/`, `admin/` | Helper logic for the activity log and user administration pages.                                              |
+| `styles/`      | Global styles and theme.                                                                                      |
+| `tests/`       | Frontend tests.                                                                                               
+
+#### Communication with the backend
+All HTTP calls go through the generated `Api.ts` class, which is created in `api/client.ts`, so the browser sends the jwt cookie automatically.
+Because the client is generated from the backend's Swagger document (`bun run generate-api`), the TypeScript types for requests and responses always match the backend's DTOs.
+When a DTO changes on the server, the `Api.ts` class can be regenerated.
+
+#### State management and error handling
+Global state is limited to the logged-in user (`AuthContext`). Everything else is local state in the page that uses it (`useState` and `useEffect`), with data fetched from the API.
+Error responses from the backend (ProblemDetails) are translated into Danish user messages in `api/errors.ts`, so the user never sees raw technical errors.
+
+#### Separation of logic and UI
+Calculations that are not about rendering, such as which holiday hours can be used today, warnings and rule set field definitions,
+are placed in plain TypeScript files in `holiday/`. This keeps the page components small and makes the logic testable without rendering anything.
 
 
 ## Branching strategies
+The project uses feature branching. This makes sure that the `main` branch always holds the latest working version of the system, and no one develops directly on it.
+Every new feature, bug fix or change is developed on its own branch, which is created from `main`.
 
-* TBA
+Also at least one other developer must review and approve the PR. The author of a PR cannot approve their own PR.
+Then, once the PR is approved, it can be merged into the `main` branch and the feature branch can be deleted.
+
+The CI pipeline also runs automatically on the PR (see 'Continuous Integration' further down), so the tests are run before the change is merged.
+
+
 ## Security: Auth
 
 ### How login works
@@ -223,7 +263,7 @@ We have had the goal of catching most defects at the cheapest level. Business ru
 Concerns that only exist when the pieces are connected (routing, authentication, authorization, cookies, database access and serialization) are tested as integration tests. 
 Browser-based flows are reserved for Playwright.
 
-All tests are run automatically by a CI pipeline (see 'Continuous Integration' below).
+All tests are run automatically by a CI pipeline (see 'Continuous Integration' further down).
 
 ### What is tested
 Beyond the happy path, the tests deliberately cover: 
@@ -247,12 +287,25 @@ On the client side, tests are written with Bun’s built-in test runner (bun:tes
 The backend unit tests are in the UnitTests project and use xUnit as the test framework and NSubstitute for mocking.
 Each test class targets one production class.
 
-* TBA
+Unit tests test a single class on its own, without starting the API or sending any HTTP requests.
+The dependencies are handled in one of two ways, depending on what the class does.
 
 ### Integration tests
 The integration tests are in the IntegrationTests project. They use xUnit together with Microsoft.AspNetCore.Mvc.Testing.
 
-* TBA
+Where unit tests check one class at a time, integration tests check that the parts work together. They cover two kinds of tests:
+
+#### API tests
+The API tests use `WebApplicationFactory` to start the real application in memory, with the real routing, authorization, cookie handling, error handling and a SQLite database file.
+The tests then send real HTTP requests to it with an `HttpClient`, exactly as the frontend would, and check the status codes, response bodies and cookies that come back.
+
+The database for these tests is a temporary file that is deleted before each test run, so the tests always start from an empty database.
+
+Because the API tests share files and environment variables, test parallelization is turned off for the IntegrationTests project, so the test classes do not interfere with each other.
+
+#### Service tests with a real database
+These tests create a service directly, but connect it to a real SQLite database with the real tables, rule sets and activity log, together with a fixed clock so that the current date is always the same.
+They are not run through HTTP, which makes them faster and lets them focus on business rules that depend on stored data.
 
 ### End-To-End tests
 * TBA
@@ -287,7 +340,24 @@ Because the pipeline runs on pull requests, a change that breaks an existing tes
 * TBA
 
 ### Database Seeding
-* TBA
+The database is seeded automatically every time the backend starts, so a fresh installation works without any manual SQL or import steps.
+Seeding happens in two places in the code, depending on what the seed data needs in order to be created:
+
+| Location                     | Seeds                                                           | Runs                     |
+|------------------------------|-----------------------------------------------------------------|--------------------------|
+| Infrastructure (`Infra/Seed`) | Roles, the initial holiday rule set and the public holidays   | Always                   |
+| API (`API/Seed`)             | The initial admin account and demo data                         | Admin: always. Demo data: only in development. |
+
+All seeders are idempotent meaning they check whether the data already exists before inserting anything,
+so restarting the application never creates duplicates and never overwrites data.
+
+#### 1. Infrastructure layer: reference data
+These seeders are static classes in `Infra/Seed`, coordinated by `DbInitializer`. They create the tables (if they do not exist) and insert the data the system cannot work without.
+They only need database access, which is why they belong in the Infrastructure layer.
+
+#### 2. API layer: admin account and demo data
+These seeders are classes in `API/Seed`. They are registered in dependency injection and run from `Program.cs` after the Infrastructure seeding.
+They are in the API layer because they need things the Infrastructure layer does not know about: configuration values, password hashing and the services from the Service layer.
 
 
 ## AI Disclosure
