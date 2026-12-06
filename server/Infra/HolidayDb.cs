@@ -12,6 +12,7 @@ public class HolidayDb(DataOptions<HolidayDb> options) : DataConnection(options.
     public ITable<HolidayTransaction> HolidayTransactions => this.GetTable<HolidayTransaction>();
     public ITable<HolidayRuleSet> HolidayRuleSets => this.GetTable<HolidayRuleSet>();
     public ITable<HolidayRequest> HolidayRequests => this.GetTable<HolidayRequest>();
+    public ITable<HolidayTransferRequest> HolidayTransferRequests => this.GetTable<HolidayTransferRequest>();
     public ITable<ActivityLog> ActivityLogs => this.GetTable<ActivityLog>();
     public ITable<ClosedDay> ClosedDays => this.GetTable<ClosedDay>();
 }

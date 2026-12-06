@@ -214,6 +214,25 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             .Where(a => a.Hours < 0)
             .Select(a => new PlannedUse(a.Date, -a.Hours)));
 
+        // Approved transfers deduct hours from the account
+        var transferOuts =
+            (from t in db.HolidayTransactions
+                join a in db.HolidayAccounts
+                    on t.HolidayAccountId equals a.Id
+                where t.UserId == userId
+                      && t.Type == "transfer_out"
+                      && a.HolidayType == holidayType
+                      && t.Hours < 0
+                select new
+                {
+                    t.TransactionDate,
+                    t.Hours
+                })
+            .ToList();
+
+        uses.AddRange(transferOuts.Select(t =>
+            new PlannedUse(t.TransactionDate, -t.Hours)));
+
         return uses;
     }
     
@@ -280,11 +299,48 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
                     account.EarningStart));
             }
         }
-
-        foreach (var a in AdjustmentLines(userId, holidayType).Where(a => a.Hours > 0 && a.Date <= date))
-            lots.Add(new EarnedLot(a.Date, a.UsageEnd, a.Hours, a.AccountStart));
         
+        foreach (var a in AdjustmentLines(userId, holidayType).Where(a => a.Hours > 0 && a.Date <= date))
+        {
+            lots.Add(new EarnedLot(
+                a.Date,
+                a.UsageEnd,
+                a.Hours,
+                a.AccountStart));
+        }
+
+        // Include potential hours transferred from a previous holiday period
+        var transferredHours =
+            (from t in db.HolidayTransactions
+                join a in db.HolidayAccounts
+                    on t.HolidayAccountId equals a.Id
+                where t.UserId == userId
+                      && t.Type == "transfer_in"
+                      && a.HolidayType == holidayType
+                      && t.Hours > 0
+                      && t.TransactionDate <= date
+                select new
+                {
+                    t.Hours,
+                    t.TransactionDate,
+                    a.EarningStart,
+                    a.UsageStart,
+                    a.UsageEnd
+                })
+            .ToList();
+
+        foreach (var transfer in transferredHours)
+        {
+            var usableFrom = transfer.TransactionDate > transfer.UsageStart
+                ? transfer.TransactionDate
+                : transfer.UsageStart;
+
+            if (usableFrom <= date && transfer.UsageEnd >= usableFrom)
+                lots.Add(new EarnedLot(usableFrom, transfer.UsageEnd, transfer.Hours, transfer.EarningStart, true));
+        }
+
         return lots;
+
     }
 
     private Dictionary<DateOnly, decimal> SavedAccruals(string userId, string holidayType)
@@ -323,6 +379,34 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     {
         var endedAccounts = db.HolidayAccounts
             .Where(a => a.Status == "open" && a.UsageEnd < today)
+            .ToList()
+            .Where(a =>
+            {
+                // A pending transfer request must be decided before the remaining balance can be expired.
+                var hasPendingTransfer = db.HolidayTransferRequests.Any(r => r.SourceHolidayAccountId == a.Id && r.Status == HolidayTransferRequestStatus.Pending);
+
+                if (hasPendingTransfer)
+                    return false;
+
+                // Both week 5 and week 6 must remain open until their transfer deadline.
+                var ruleValidFrom = db.HolidayTransactions
+                    .Where(t =>
+                        t.HolidayAccountId == a.Id &&
+                        t.Type == EarnedType &&
+                        t.RuleValidFrom != null)
+                    .OrderBy(t => t.PeriodMonth)
+                    .Select(t => t.RuleValidFrom)
+                    .FirstOrDefault();
+
+                var ruleSet = ruleValidFrom == null
+                    ? null
+                    : db.HolidayRuleSets.FirstOrDefault(r => r.ValidFrom == ruleValidFrom.Value);
+
+                if (ruleSet?.HolidayTransferEnabled == true && a.TransferDeadline >= today)
+                    return false;
+
+                return true;
+            })
             .ToList();
 
         foreach (var account in endedAccounts)
@@ -349,8 +433,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
                     CreatedAt = clock.GetUtcNow().UtcDateTime
                 });
 
-                activityLog.Log(null, ActivityLogActions.HolidayExpired,
-                    $"{hoursLeft:0.##} timer udløbet for {UsernameOf(account.UserId)} ({account.UsageStart:dd.MM.yyyy}–{account.UsageEnd:dd.MM.yyyy})");
+                activityLog.Log(null, ActivityLogActions.HolidayExpired, $"{hoursLeft:0.##} timer udløbet for {UsernameOf(account.UserId)} ({account.UsageStart:dd.MM.yyyy}–{account.UsageEnd:dd.MM.yyyy})");
             }
 
             db.HolidayAccounts
@@ -545,7 +628,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         return schedule;
     }
 
-    private static decimal AverageDayHours(WorkHour w)
+    public static decimal AverageDayHours(WorkHour w)
     {
         var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday }
             .Count(d => w.HoursOn(d) > 0);
@@ -691,7 +774,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     public static DateOnly EndOfHolidayYear(DateOnly date)
         => HolidayYearStart(date).AddYears(1).AddDays(-1);
     
-    public record EarnedLot(DateOnly UsableFrom, DateOnly UsableTo, decimal Hours, DateOnly AccountStart = default);
+    public record EarnedLot(DateOnly UsableFrom, DateOnly UsableTo, decimal Hours, DateOnly AccountStart = default, bool IsTransferred = false);
 
     // Part of a holiday taken from one account
     public record UsePart(DateOnly AccountStart, decimal Hours);
@@ -699,11 +782,12 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     // Holiday that is planned (pending or approved) and uses hours from the day it starts
     public record PlannedUse(DateOnly StartDate, decimal Hours);
     
-    private sealed class OpenLot(DateOnly usableTo, decimal hours, DateOnly accountStart)
+    private sealed class OpenLot(DateOnly usableTo, decimal hours, DateOnly accountStart, bool isTransferred)
     {
         public DateOnly UsableTo { get; } = usableTo;
         public decimal Hours { get; set; } = hours;
         public DateOnly AccountStart { get; } = accountStart;
+        public bool IsTransferred { get; } = isTransferred;
     }
     public static decimal CalculateBalance(
         IEnumerable<EarnedLot> earned, IEnumerable<PlannedUse> planned, DateOnly date)
@@ -721,7 +805,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
 
         var parts = new List<UsePart>();
         var needed = use.Hours;
-        foreach (var lot in open.OrderBy(l => l.UsableTo))
+        foreach (var lot in open.OrderBy(l => l.IsTransferred ? 0 : 1).ThenBy(l => l.UsableTo))
         {
             if (needed == 0)
                 break;
@@ -745,10 +829,18 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     {
         var events = earned
             .Where(l => l.UsableFrom <= date)
-            .Select(l => (Date: l.UsableFrom, Order: 0, Lot: l, Use: (PlannedUse?)null))
+            .Select(l => (
+                Date: l.UsableFrom,
+                Order: l.IsTransferred ? 0 : 1,
+                Lot: (EarnedLot?)l,
+                Use: (PlannedUse?)null))
             .Concat(planned
                 .Where(p => p.StartDate < date)
-                .Select(p => (Date: p.StartDate, Order: 1, Lot: (EarnedLot?)null, Use: (PlannedUse?)p)))
+                .Select(p => (
+                    Date: p.StartDate,
+                    Order: 2,
+                    Lot: (EarnedLot?)null,
+                    Use: (PlannedUse?)p)))
             .OrderBy(e => e.Date)
             .ThenBy(e => e.Order);
 
@@ -764,12 +856,12 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
                 var payBack = Math.Min(debt, e.Lot.Hours);
                 debt -= payBack;
                 if (e.Lot.Hours - payBack > 0)
-                    open.Add(new OpenLot(e.Lot.UsableTo, e.Lot.Hours - payBack, e.Lot.AccountStart));
+                    open.Add(new OpenLot(e.Lot.UsableTo, e.Lot.Hours - payBack, e.Lot.AccountStart, e.Lot.IsTransferred));
             }
             else
             {
                 var needed = e.Use!.Hours;
-                foreach (var lot in open.OrderBy(l => l.UsableTo))
+                foreach (var lot in open.OrderBy(l => l.IsTransferred ? 0 : 1).ThenBy(l => l.UsableTo))
                 {
                     var take = Math.Min(needed, lot.Hours);
                     lot.Hours -= take;

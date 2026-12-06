@@ -74,16 +74,16 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
     {
         var admin = await AdminAsync();
         var (user, client) = await CreateAndLoginAsync();
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/GetMe")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("auth/GetMe")).StatusCode);
 
         var deactivate = await admin.PostAsync($"/users/Deactivate/{user.UserId}", null);
         Assert.Equal(HttpStatusCode.OK, deactivate.StatusCode);
 
         // The cookie is still valid for 2 hours, but the account is not
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/GetMe")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("auth/GetMe")).StatusCode);
 
         var login = await factory.CreateClient(Https)
-            .PostAsJsonAsync("/Login", new LoginRequestDTO(user.Username, Password));
+            .PostAsJsonAsync("auth/Login", new LoginRequestDTO(user.Username, Password));
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
     }
 
@@ -96,10 +96,10 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
         var change = await admin.PostAsJsonAsync($"/users/ChangeRole/{user.UserId}", new ChangeRoleDTO("Accountant"));
         Assert.Equal(HttpStatusCode.OK, change.StatusCode);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/GetMe")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("auth/GetMe")).StatusCode);
 
         var again = factory.CreateClient(Https);
-        var login = await again.PostAsJsonAsync("/Login", new LoginRequestDTO(user.Username, Password));
+        var login = await again.PostAsJsonAsync("auth/Login", new LoginRequestDTO(user.Username, Password));
         var loggedIn = await login.Content.ReadFromJsonAsync<UserDTO>();
         Assert.Equal("Accountant", loggedIn!.Role.Name);
 
@@ -111,7 +111,7 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
     public async Task Deactivate_OwnAccount_Returns400WithMessage()
     {
         var admin = await AdminAsync();
-        var me = await admin.GetFromJsonAsync<UserDTO>("/GetMe");
+        var me = await admin.GetFromJsonAsync<UserDTO>("auth/GetMe");
 
         var response = await admin.PostAsync($"/users/Deactivate/{me!.UserId}", null);
 
@@ -138,12 +138,12 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
         var (employee, _) = await CreateAndLoginAsync();
 
         var name = "acc" + Guid.NewGuid().ToString("N")[..10];
-        var created = await admin.PostAsJsonAsync("/Register", new RegisterRequestDTO(name, Password, "Accountant"));
+        var created = await admin.PostAsJsonAsync("auth/Register", new RegisterRequestDTO(name, Password, "Accountant"));
         created.EnsureSuccessStatusCode();
         var accountantUser = (await created.Content.ReadFromJsonAsync<UserDTO>())!;
 
         var accountant = factory.CreateClient(Https);
-        (await accountant.PostAsJsonAsync("/Login", new LoginRequestDTO(name, Password))).EnsureSuccessStatusCode();
+        (await accountant.PostAsJsonAsync("auth/Login", new LoginRequestDTO(name, Password))).EnsureSuccessStatusCode();
 
         var response = await accountant.PostAsJsonAsync("/workschedule/ChangeWorkHours", Schedule(employee.UserId));
 
@@ -158,7 +158,7 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
     private async Task<HttpClient> AdminAsync()
     {
         var client = factory.CreateClient(Https);
-        var login = await client.PostAsJsonAsync("/Login",
+        var login = await client.PostAsJsonAsync("auth/Login",
             new LoginRequestDTO(UserAdminApiFactory.AdminUsername, UserAdminApiFactory.AdminPassword));
         login.EnsureSuccessStatusCode();
         return client;
@@ -169,11 +169,11 @@ public class TestUserAdminEndpoints(UserAdminApiFactory factory) : IClassFixture
     {
         var admin = await AdminAsync();
         var username = "user" + Guid.NewGuid().ToString("N")[..10];
-        var created = await admin.PostAsJsonAsync("/Register", new RegisterRequestDTO(username, Password, "User"));
+        var created = await admin.PostAsJsonAsync("auth/Register", new RegisterRequestDTO(username, Password, "User"));
         created.EnsureSuccessStatusCode();
 
         var client = factory.CreateClient(Https);
-        var login = await client.PostAsJsonAsync("/Login", new LoginRequestDTO(username, Password));
+        var login = await client.PostAsJsonAsync("auth/Login", new LoginRequestDTO(username, Password));
         login.EnsureSuccessStatusCode();
         return ((await login.Content.ReadFromJsonAsync<UserDTO>())!, client);
     }

@@ -36,6 +36,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<HolidayRequestService>();
 builder.Services.AddScoped<HolidayDecisionService>();
 builder.Services.AddScoped<HolidayCancellationService>();
+builder.Services.AddScoped<HolidayTransferService>();
+builder.Services.AddScoped<HolidayTransferDecisionService>();
 
 builder.Services.AddScoped<ClosedDayService>();
 
@@ -51,7 +53,6 @@ builder.Services.AddScoped<AdminSeeder>();
 builder.Services.AddScoped<DemoDataSeeder>();
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<HolidayService>();
 builder.Services.AddHostedService<MonthlyHolidayScheduler>();
 
 builder.Services.AddControllers();
@@ -161,6 +162,7 @@ using (var scope = app.Services.CreateScope())
     holidayDb.CreateTable<HolidayAccount>(tableOptions: TableOptions.CreateIfNotExists);
     holidayDb.CreateTable<HolidayTransaction>(tableOptions: TableOptions.CreateIfNotExists);
     holidayDb.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
+    holidayDb.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
     holidayDb.CreateTable<ActivityLog>(tableOptions: TableOptions.CreateIfNotExists);
     
     // Development only: demo employee with holiday data (login: employee / password).

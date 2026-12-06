@@ -10,13 +10,13 @@ namespace Api.Controllers;
 public class AuthController(IAuthService authService) : ControllerBase
 {
     [Authorize(Roles = "Admin")]
-    [HttpPost(nameof(Register))]
+    [HttpPost("auth/" + nameof(Register))]
     public async Task<UserDTO> Register([FromBody] RegisterRequestDTO dto)
     {
         return await authService.Register(dto, CurrentUserId());
     }
 
-    [HttpPost(nameof(Login))]
+    [HttpPost("auth/" + nameof(Login))]
     public async Task<UserDTO> Login([FromBody] LoginRequestDTO dto)
     {
         var result =  await authService.Login(dto);
@@ -27,7 +27,7 @@ public class AuthController(IAuthService authService) : ControllerBase
         return result.User;
     }
     
-    [HttpPost(nameof(Logout))]
+    [HttpPost("auth/" + nameof(Logout))]
     public IActionResult Logout()
     {
         // JavaScript can't remove an HttpOnly cookie, so the server has to
@@ -36,14 +36,14 @@ public class AuthController(IAuthService authService) : ControllerBase
     }
     
     [Authorize]
-    [HttpGet(nameof(GetMe))]
+    [HttpGet("auth/" + nameof(GetMe))]
     public async Task<UserDTO> GetMe()
     {
         return await authService.GetUser(CurrentUserId());
     }
 
     [Authorize(Roles = "Admin")]
-    [HttpGet(nameof(AdminCheck))]
+    [HttpGet("auth/" + nameof(AdminCheck))]
     public string AdminCheck()
     {
         return "You are an admin";  
