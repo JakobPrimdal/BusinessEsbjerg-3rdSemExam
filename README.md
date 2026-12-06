@@ -11,6 +11,30 @@ But also with the possibility of legislation changes in the future.
 This means that every variable that makes up any holiday ruleset (A holiday ruleset being the set of holiday rules that make up the legislation) can be changed by the admin user.
 
 
+## Links for deployments
+* Link for the deployed client side of this exam project: 
+* Link for the deployed server side of this exam project:
+
+
+## Project Management
+You can click 'Projects' on this repo to see our project board which we used throughout this project.
+
+For managing this exam project we have used GitHub Projects to organize, plan, and track the development of the project. 
+
+Our workflow provides a structured approach to project management, making sure that development progresses in an organized way and ensures that the team maintains an overview of both individual tasks and the overall completion of the team's user stories.
+By using GitHub Projects alongside GitHub Issues and pull requests, we can connect requirements, development tasks, and code changes, making it easier to follow the development process and maintain transparency across the team.
+
+The project board is organized into seven columns, representing the workflow from initial task creation to complete task implementation:
+
+1. `User Story`: User stories describing the functionality and requirements of the system are initially created here. 
+2. `Task Backlog`: Individual development tasks broken down from and linked to the user stories.
+3. `Ready`: Tasks that have been prioritized and are ready to be picked up for development. 
+4. `In Progress`: Tasks that are currently being worked on. 
+5. `In Review`: Completed development tasks awaiting review before being considered finished. 
+6. `Done, Tasks`: Tasks that have successfully passed review and has been merged to the main branch. 
+7. `Done, User Story`: User stories that have been fully implemented, and merged, with all associated tasks completed. 
+
+
 ## Project Architecture
 
 ### Backend Architecture
@@ -65,7 +89,7 @@ The lifetimes are chosen by what each class holds:
 
 | Lifetime    | Registered types                                                                                          | Why                                                                                   |
 |-------------|-----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| `Scoped`    | `LoginDb`, `HolidayDb`, the services (e.g. `HolidayService`, `AuthService`, `ClosedDayService`), the seeders | A new instance per HTTP request, so each request gets its own database connection.   |
+| `Scoped`    | `LoginDb`, `HolidayDb`, the services (e.g. `HolidayService`, `AuthService`, `ClosedDayService`), the seeders | A new instance per HTTP request, so each request gets its own database connection. |
 | `Singleton` | `IPasswordHasher`, `ITokenService`, `JwtSettings`, `TimeProvider`                                         | Stateless or read-only after startup, so one shared instance is enough.               |
 
 
@@ -105,6 +129,13 @@ Also at least one other developer must review and approve the PR. The author of 
 Then, once the PR is approved, it can be merged into the `main` branch and the feature branch can be deleted.
 
 The CI pipeline also runs automatically on the PR (see 'Continuous Integration' further down), so the tests are run before the change is merged.
+
+### Branch Protection
+This repo's `main` branch is protected with a rule set that enforces two rules on the `main` branch - with no bypass exception, not even the repo's owner.
+
+1. No one can push or force push directly to the `main` branch
+2. No one can delete the `main` branch
+3. A merge to the `main` branch requires a pull request - furthermore, this PR requires at least one other contributor to approve this PR before it can be merged - and this contributor cannot be the same as the one who made the PR.
 
 
 ## Security: Auth
@@ -319,20 +350,27 @@ Our manual testing has primarily followed a smoke testing approach.
 Consequently, some parts and features have been tested more than others, depending on their importance to the overall functionality of the system.
 
 
-## Continuous Integration
+## Continuous Integration (CI)
 
 A GitHub Actions workflow (pipeline-tests.yml) runs on every push and pull request to main.
 
 It has two independent jobs:
-* Frontend tests: installs dependencies with a frozen lockfile (bun install --frozen-lockfile) and runs bun test. 
+* Frontend tests: installs dependencies with a frozen lockfile (`bun install --frozen-lockfile`) and runs bun test. 
 * Backend tests: restores, builds and runs dotnet test for the whole solution, which executes both the unit and integration tests.
 
 Because the pipeline runs on pull requests, a change that breaks an existing test is detected before it is merged.
 
 
-## Continuous Deployment
+## Continuous Deployment (CD)
 
 * TBA
+* Short intro
+* Deployment of both frontend, backend, and Postgres DB
+
+
+## Environments
+* TBA
+* Our testing vs prod environments
 
 
 ## Database
@@ -360,6 +398,25 @@ These seeders are classes in `API/Seed`. They are registered in dependency injec
 They are in the API layer because they need things the Infrastructure layer does not know about: configuration values, password hashing and the services from the Service layer.
 
 
+## Sustainability
+* TBA
+* Lighthouse report
+* Big O
+* More
+
+
+## Future improvements
+* TBA
+* Features and/or improvements that we would have liked to implemented if we had had the time to do so.
+
+
 ## AI Disclosure
 
 * TBA
+
+Moodle requirements includes this for AI Disclosure
+
+what Files were generated by AI. - demodataseeder
+how you used AI for Feedback.
+if AI was used for brainstorming.
+if AI was used for generating text.
