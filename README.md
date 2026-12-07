@@ -376,6 +376,7 @@ Because the pipeline runs on pull requests, a change that breaks an existing tes
 ## Database
 
 * TBA
+* The use of ORM
 
 ### Database Seeding
 The database is seeded automatically every time the backend starts, so a fresh installation works without any manual SQL or import steps.
