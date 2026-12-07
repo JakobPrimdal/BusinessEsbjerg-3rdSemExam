@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { login } from "./helpers/auth";
 
 test.describe("Authentication", () => {
     const loginTitle = (page: import("@playwright/test").Page) =>
@@ -12,9 +13,7 @@ test.describe("Authentication", () => {
         await expect(page.getByLabel("Brugernavn")).toBeVisible();
         await expect(page.getByLabel("Adgangskode")).toBeVisible();
 
-        await expect(
-            page.getByRole("button", { name: "Log ind" })
-        ).toBeVisible();
+        await expect(page.getByRole("button", { name: "Log ind" })).toBeVisible();
     });
 
     test("should redirect unauthenticated users to the login page", async ({ page }) => {
@@ -35,5 +34,19 @@ test.describe("Authentication", () => {
         await expect(page.getByRole("alert")).toHaveText(
             "Forkert brugernavn eller adgangskode"
         );
+    });
+    
+    test("employee can login successfully", async ({ page }) => {
+        await login(page);
+
+        await expect(page).not.toHaveURL("/");
+    });
+
+    test("employee can logout", async ({ page }) => {
+        await login(page);
+
+        await page.getByRole("button", {name: /log ud/i,}).click();
+
+        await expect(page).toHaveURL("/");
     });
 });
