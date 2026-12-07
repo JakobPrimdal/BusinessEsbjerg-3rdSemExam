@@ -90,24 +90,28 @@ jobs:
       - name: Install Playwright browsers and dependencies
         working-directory: tests/E2ETests
         run: npx playwright install --with-deps
-      
+
       - name: Start backend
         run: |
-          nohup dotnet run \
+          dotnet run \
             --project server/API/API.csproj \
-            --no-build \
+            --configuration Release \
             --no-launch-profile \
             > /tmp/backend.log 2>&1 &
-
         env:
           ASPNETCORE_ENVIRONMENT: Development
           ASPNETCORE_URLS: http://localhost:5194
+
           ConnectionStrings__Db: "Data Source=/tmp/e2e-test.db;Foreign Keys=True"
+
           Jwt__Issuer: business-esb-server
           Jwt__Audience: business-esb-client
           Jwt__Secret: ${{ secrets.JWT_SECRET }}
+
           Admin__Username: ${{ secrets.ADMIN_USERNAME }}
           Admin__Password: ${{ secrets.ADMIN_PASSWORD }}
+
+          Cors__Origins__0: http://localhost:3000
       
       - name: Wait for backend
         run: |
@@ -153,3 +157,11 @@ jobs:
           CI: true
           E2E_EMPLOYEE_USERNAME: ${{ secrets.E2E_EMPLOYEE_USERNAME }}
           E2E_EMPLOYEE_PASSWORD: ${{ secrets.E2E_EMPLOYEE_PASSWORD }}
+          
+      - name: Show backend logs if tests fail
+        if: failure()
+        run: cat /tmp/backend.log
+
+      - name: Show frontend logs if tests fail
+        if: failure()
+        run: cat /tmp/frontend.log
