@@ -17,9 +17,11 @@ import {CancellationRequestsPage} from "@/pages/CancellationRequestPage.tsx";
 import {ClosedDaysPage} from "@/pages/ClosedDayPage.tsx";
 import { UsersPage } from "@/pages/UsersPage";
 import { EditUserPage } from "@/pages/EditUserPage";
-import { ExpiringHolidayPage} from "@/pages/ExpiredHolidayPage";
+import { ExpiredHolidayPage } from "@/pages/ExpiredHolidayPage";
+import { ExpiringHolidayPage } from "@/pages/ExpiringHolidayPage";
 import { TransferRequestPage } from "@/pages/TransferRequestPage";
 import { PendingTransferRequestsPage } from "@/pages/PendingTransferRequestsPage";
+import { EmployeeLeavePage } from "@/pages/EmployeeLeavePage";
 
 function ExpiredHolidayPage() {
     return null;
@@ -154,6 +156,14 @@ export function App() {
                     </RequireRole>
                 }
               />
+                <Route
+                    path="/admin/fratraeden"
+                    element={
+                        <RequireRole role={UserRole.Admin}>
+                            <EmployeeLeavePage />
+                        </RequireRole>
+                    }
+                />
               <Route
                 path="/admin/log"
                 element={
