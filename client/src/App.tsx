@@ -23,10 +23,6 @@ import { TransferRequestPage } from "@/pages/TransferRequestPage";
 import { PendingTransferRequestsPage } from "@/pages/PendingTransferRequestsPage";
 import { EmployeeLeavePage } from "@/pages/EmployeeLeavePage";
 
-function ExpiredHolidayPage() {
-    return null;
-}
-
 export function App() {
   return (
     <BrowserRouter>

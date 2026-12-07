@@ -97,6 +97,23 @@ export interface ClosedDayRequestDTO {
   recurringUntil?: string | null;
 }
 
+export interface EmployeeLeaveDTO {
+  username?: string;
+  /** @format date */
+  lastWorkingDay?: string;
+  /** @format decimal */
+  weeks1To5Hours?: number;
+  /** @format decimal */
+  week6Hours?: number;
+  /** @format int32 */
+  cancelledRequests?: number;
+}
+
+export interface RegisterLeaveDTO {
+  /** @format date */
+  lastWorkingDay?: string;
+}
+
 export interface HolidayBalanceDTO {
   userId?: string;
   /** @format decimal */
@@ -1061,6 +1078,30 @@ export class Api<
         method: "POST",
         query: query,
         secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  employeeLeave = {
+    /**
+     * No description
+     *
+     * @tags EmployeeLeave
+     * @name EmployeeLeaveRegisterLeave
+     * @request POST:/users/RegisterLeave/{userId}
+     * @secure
+     */
+    employeeLeaveRegisterLeave: (
+      userId: string,
+      data: RegisterLeaveDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<EmployeeLeaveDTO, any>({
+        path: `/users/RegisterLeave/${userId}`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),
