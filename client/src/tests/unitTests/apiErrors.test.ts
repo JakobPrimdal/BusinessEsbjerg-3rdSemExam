@@ -62,6 +62,12 @@ describe("API error handling", () => {
             )
         ).toBe("Kun 5. og 6. ferieuge kan overføres");
     });
+
+    test("returns a specific message when the server cannot be reached", () => {
+        expect(errorMessage(new TypeError("Failed to fetch"))).toBe(
+            "Kunne ikke kontakte serveren"
+        );
+    });
 });
 
 describe("HTTP status", () => {
