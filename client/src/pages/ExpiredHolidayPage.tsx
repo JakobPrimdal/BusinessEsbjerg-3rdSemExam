@@ -53,7 +53,6 @@ export function ExpiredHolidayPage() {
                             <TableBody>
                                 {rows.map(r => (
                                     <TableRow key={`${r.username}-${r.holidayType}-${r.usageStart}`}>
-                                        {/* CHANGED: the TableRow key above is now stable instead of the array index */}
                                         <TableCell className="font-medium">{r.username}</TableCell>
                                         <TableCell>{typeLabel(r.holidayType ?? "")}</TableCell>
                                         <TableCell>

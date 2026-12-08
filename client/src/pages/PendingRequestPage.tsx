@@ -4,7 +4,7 @@ import { errorMessage } from "@/api/errors";
 import { formatDate, formatHours, typeLabel } from "@/holiday/balance";
 import { warningsOf } from "@/holiday/warnings";
 import { useRequestList } from "@/hooks/useRequestList";  
-import { DecisionActions } from "@/components/DecisionAction";  
+import { DecisionAction } from "@/components/DecisionAction";  
 import { PageAlerts } from "@/components/PageAlerts";  
 import { InlineRuleWarnings } from "@/components/RuleWarnings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,8 +78,7 @@ export function PendingRequestsPage() {
                                         </TableCell>
                                         <TableCell>{formatDate(r.createdAt?.slice(0, 10))}</TableCell>
                                         <TableCell className="text-right">
-                                            {/* CHANGED: was ~30 copied lines of Godkend/Afvis buttons + reason input */}
-                                            <DecisionActions
+                                            <DecisionAction
                                                 busy={busyId === r.id}
                                                 canApprove={!r.problem}
                                                 onApprove={() => approve(r)}

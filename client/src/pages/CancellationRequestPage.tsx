@@ -3,7 +3,7 @@ import { api } from "@/api/client";
 import { holidayErrorMessage } from "@/api/errors";
 import { formatDate, formatHours, typeLabel } from "@/holiday/balance";
 import { useRequestList } from "@/hooks/useRequestList";  
-import { DecisionActions } from "@/components/DecisionAction";  
+import { DecisionAction } from "@/components/DecisionAction";  
 import { PageAlerts } from "@/components/PageAlerts";  
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -67,7 +67,7 @@ export function CancellationRequestsPage() {
                                     <TableCell className="text-right">{formatHours(r.hours ?? 0)}</TableCell>
                                     <TableCell>{formatDate(r.cancellationRequestedAt?.slice(0, 10))}</TableCell>
                                     <TableCell className="text-right">
-                                        <DecisionActions
+                                        <DecisionAction
                                             busy={busyId === r.id}
                                             onApprove={() => approve(r)}
                                             onDeny={reason => deny(r, reason)}

@@ -30,7 +30,7 @@ export function MyRequestsPage() {
    
     const { items: requests, error, message, busyId, runAction, clearAlerts } = useRequestList(
         () => api.holiday.holidayGetMyRequests(),
-        holidayErrorMessage,  // your existing error helper is still used
+        holidayErrorMessage,  
     );
     const [confirmId, setConfirmId] = useState<string | null>(null);
 

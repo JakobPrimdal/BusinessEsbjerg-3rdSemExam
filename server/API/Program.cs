@@ -30,7 +30,7 @@ builder.Services.AddScoped<ILoginDb>(sp => sp.GetRequiredService<LoginDb>());
 var holidayDbOptions = new DataOptions<HolidayDb>(options);
 builder.Services.AddScoped<HolidayDb>(_ => new HolidayDb(holidayDbOptions));
 
-builder.Services.AddScoped<IHolidayRequestService, HolidayRequestService>();
+builder.Services.AddScoped<IHolidayService, HolidayService>();
 builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddScoped<HolidayTransferService>();

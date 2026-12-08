@@ -3,7 +3,7 @@ import type { ExpiringHolidayDTO } from "@/api/Api";
 import { api } from "@/api/client";
 import { holidayErrorMessage } from "@/api/errors";
 import { formatDate, formatHours, typeLabel } from "@/holiday/balance";
-import { PageAlerts } from "@/components/PageAlerts";  // NEW: shared alert component
+import { PageAlerts } from "@/components/PageAlerts";  
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";

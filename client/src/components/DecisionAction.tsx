@@ -14,7 +14,7 @@ type Props = {
 };
 
 // "Godkend" / "Afvis" buttons
-export function DecisionActions({ busy, canApprove = true, onApprove, onDeny, onStartDeny }: Props) {
+export function DecisionAction({ busy, canApprove = true, onApprove, onDeny, onStartDeny }: Props) {
     const [denying, setDenying] = useState(false);
     const [reason, setReason] = useState("");
 
