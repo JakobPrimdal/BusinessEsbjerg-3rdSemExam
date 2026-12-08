@@ -26,6 +26,7 @@ const ACTION_LABELS: Record<string, string> = {
     "user.deactivated": "Bruger deaktiveret",
     "user.activated": "Bruger genaktiveret",
     "holiday.expired": "Ferie udløbet",
+    "user.left": "Medarbejder fratrådt",
 };
 
 // Unknown codes are shown as they are, so a new action is visible before it gets a label

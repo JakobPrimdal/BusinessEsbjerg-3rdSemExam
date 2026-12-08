@@ -83,6 +83,9 @@ export function Header() {
                         <NavLink to="/admin/regler" className={navClass}>
                             Regler
                         </NavLink>
+                        <NavLink to="/admin/fratraeden" className={navClass}>
+                            Fratræden
+                        </NavLink>
                         <NavLink to="/admin/log" className={navClass}>
                             Aktivitetslog
                         </NavLink>
