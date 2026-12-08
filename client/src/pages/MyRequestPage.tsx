@@ -1,14 +1,14 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useState } from "react";
 import type { MyHolidayRequestDTO } from "@/api/Api";
 import { api } from "@/api/client";
 import { holidayErrorMessage } from "@/api/errors";
 import { formatDate, formatHours, typeLabel } from "@/holiday/balance";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useRequestList } from "@/hooks/useRequestList";  
+import { PageAlerts } from "@/components/PageAlerts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
 
 const statusLabels: Record<string, string> = {
     pending: "Afventer",
@@ -27,49 +27,26 @@ function statusVariant(status?: string): "default" | "secondary" | "destructive"
 }
 
 export function MyRequestsPage() {
-    const [requests, setRequests] = useState<MyHolidayRequestDTO[] | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [message, setMessage] = useState<string | null>(null);
-    const [busyId, setBusyId] = useState<string | null>(null);
+   
+    const { items: requests, error, message, busyId, runAction, clearAlerts } = useRequestList(
+        () => api.holiday.holidayGetMyRequests(),
+        holidayErrorMessage,  // your existing error helper is still used
+    );
     const [confirmId, setConfirmId] = useState<string | null>(null);
 
-    async function load() {
-        try {
-            const { data } = await api.holiday.holidayGetMyRequests();
-            setRequests(data);
-        } catch (err) {
-            setError(holidayErrorMessage(err));
-        }
-    }
-
-    useEffect(() => {
-        load();
-    }, []);
-
     async function cancel(r: MyHolidayRequestDTO) {
-        setError(null);
-        setMessage(null);
-        setBusyId(r.id!);
-        try {
+        const ok = await runAction(r.id!, async () => {
             const { data } = await api.holiday.holidayCancelRequest(r.id!);
-            setMessage(
-                data.hoursReturned
-                    ? `Anmodningen er trukket tilbage. ${formatHours(data.hours ?? 0)} er tilbage i din saldo.`
-                    : "Din annullering er sendt til den ferieansvarlige. Ferien gælder, indtil den er godkendt."
-            );
-            setConfirmId(null);
-            await load();
-        } catch (err) {
-            setError(holidayErrorMessage(err));
-        } finally {
-            setBusyId(null);
-        }
+            return data.hoursReturned
+                ? `Anmodningen er trukket tilbage. ${formatHours(data.hours ?? 0)} er tilbage i din saldo.`
+                : "Din annullering er sendt til den ferieansvarlige. Ferien gælder, indtil den er godkendt.";
+        });
+        if (ok) setConfirmId(null);
     }
 
     function startCancel(id: string) {
         setConfirmId(id);
-        setError(null);
-        setMessage(null);
+        clearAlerts();
     }
 
     return (
@@ -82,16 +59,7 @@ export function MyRequestsPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
-                {error && (
-                    <Alert variant="destructive">
-                        <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                )}
-                {message && (
-                    <Alert>
-                        <AlertDescription>{message}</AlertDescription>
-                    </Alert>
-                )}
+                <PageAlerts error={error} message={message} />
 
                 {requests === null && !error && <p className="text-sm text-muted-foreground">Henter anmodninger...</p>}
                 {requests?.length === 0 && <p className="text-sm text-muted-foreground">Du har ingen ferieanmodninger.</p>}

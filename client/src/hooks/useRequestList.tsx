@@ -8,7 +8,6 @@ import { errorMessage } from "@/api/errors";
 
 type HasId = { id?: string | null };
 
-// shared logic for pages (approve, deny, cancel)
 export function useRequestList<T extends HasId>(
     fetchList: () => Promise<{ data: T[] }>,
     toMessage: (e: unknown) => string = errorMessage,
@@ -17,8 +16,8 @@ export function useRequestList<T extends HasId>(
     const [error, setError] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
-    
-    const fetchRef = useRef(fetchList);
+
+   const fetchRef = useRef(fetchList);
     const toMessageRef = useRef(toMessage);
     useEffect(() => {
         fetchRef.current = fetchList;
