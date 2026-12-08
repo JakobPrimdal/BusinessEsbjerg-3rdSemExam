@@ -7,8 +7,11 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayRequestService(HolidayDb db, HolidayService holidayService, ClosedDayService closedDayService, IActivityLogService activityLog, TimeProvider clock)
-{
+public class HolidayRequestService(HolidayDb db, 
+    IHolidayService holidayService,
+    ClosedDayService closedDayService, 
+    IActivityLogService activityLog, 
+    TimeProvider clock) : IHolidayRequestService{
     // Errors block the request: it can not be sent or approved
     public const string UnknownTypeError = "Ukendt ferietype";
     public const string EndBeforeStartError = "Slutdatoen skal være på eller efter startdatoen";

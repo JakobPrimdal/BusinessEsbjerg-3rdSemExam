@@ -4,11 +4,12 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.AspNetCore.Mvc;
 using Service;
 using Service.DTOs;
+using Service.Interfaces;
 
 namespace Api.Controllers;
 
 [Authorize]
-public class WorkScheduleController(HolidayService service) : ControllerBase
+public class WorkScheduleController(IHolidayService service) : ControllerBase
 {
     [Authorize(Roles = "Admin, Accountant")]
     [HttpPost("workschedule/" + nameof(ChangeWorkHours))]

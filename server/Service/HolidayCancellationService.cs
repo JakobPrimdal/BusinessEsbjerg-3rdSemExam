@@ -6,7 +6,10 @@ using Service.Exceptions;
 using Service.Interfaces;
 
 namespace Service;
-public class HolidayCancellationService(HolidayDb db, HolidayService holidayService, TimeProvider clock, IActivityLogService activityLog)
+public class HolidayCancellationService(HolidayDb db, 
+    IHolidayService holidayService, 
+    TimeProvider clock, 
+    IActivityLogService activityLog) : IHolidayCancellationService
 {
     public const string RequestNotFoundError = "Ferieanmodningen blev ikke fundet";
     public const string AlreadyStartedError = "Ferien er allerede startet og kan ikke annulleres";
