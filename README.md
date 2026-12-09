@@ -314,12 +314,29 @@ Logic that was hard to test (the date calculation inside the MonthlyHolidaySched
 so it can be unit tested, while the monthly holiday logic the job runs (HolidayService.AddMonthlyHolidayForAll) is covered.
 On the client side, tests are written with Bun’s built-in test runner (bun:test).
 
+
 ### Unit tests
+#### Backend unit tests
 The backend unit tests are in the UnitTests project and use xUnit as the test framework and NSubstitute for mocking.
 Each test class targets one production class.
 
-Unit tests test a single class on its own, without starting the API or sending any HTTP requests.
-The dependencies are handled in one of two ways, depending on what the class does.
+Unit tests test a single class on its own, without starting the API or sending any HTTP requests. The dependencies are handled in one of two ways, depending on what the class does.
+
+To run the backend unit tests use this command, from the root of the project:
+
+```bash
+dotnet test server/UnitTests/UnitTests.csproj
+```
+
+#### Frontend unit tests
+The frontend unit tests are located in client/src/tests/unitTests and use Bun's built-in test runner (bun:test).
+
+To run the frontend unit tests use this command, from the root of the project:
+
+```bash
+bun test client/
+```
+
 
 ### Integration tests
 The integration tests are in the IntegrationTests project. They use xUnit together with Microsoft.AspNetCore.Mvc.Testing.
@@ -338,8 +355,43 @@ Because the API tests share files and environment variables, test parallelizatio
 These tests create a service directly, but connect it to a real SQLite database with the real tables, rule sets and activity log, together with a fixed clock so that the current date is always the same.
 They are not run through HTTP, which makes them faster and lets them focus on business rules that depend on stored data.
 
+To run the unit tests use this command, from the root of the project:
+
+```bash
+dotnet test server/IntegrationTests/IntegrationTests.csproj
+```
+
+Alternatively you can use this command if you want to run the whole backend test suite - both unit and integration tests:
+
+```bash
+dotnet test server/
+```
+
+
 ### End-To-End tests
-* TBA
+The project uses Playwright for end-to-end (E2E) testing. 
+These tests simulate real user interactions in a browser and verify that the frontend and backend work correctly together.
+
+The E2E tests are located in the root of this project at `/tests/E2ETests`.
+
+The E2E tests include and depend on two tests. The Health Check tests.
+The Health Check tests, which check that both the frontend and backend is running, are the first tests run and if they fail the rest won't run.
+
+To run the E2E tests follow these steps:
+1. Create a .env file inside `/tests/E2ETests` with the following environment variables:
+```bash
+E2E_EMPLOYEE_USERNAME=your-employee-username
+E2E_EMPLOYEE_PASSWORD=your-employee-password
+```
+
+2. Run the backend
+3. Run the frontend
+
+4. Install PlayWright dependencies
+run `npx playwright install` from `/tests/E2ETests`
+5. Run the E2E tests
+run `npx playwright test`
+
 
 ### Manual- and Smoke Testing
 In addition to our automated tests, we have continuously performed manual testing of the different layers and external components throughout the development of the project.
