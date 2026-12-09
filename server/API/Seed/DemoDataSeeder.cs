@@ -14,7 +14,7 @@ namespace Api.Seed;
 public class DemoDataSeeder(
     ILoginDb loginDb,
     IPasswordHasher passwordHasher,
-    HolidayService holidayService,
+    IHolidayService holidayService,
     HolidayTransferService holidayTransferService,
     HolidayDb holidayDb,
     IConfiguration configuration,

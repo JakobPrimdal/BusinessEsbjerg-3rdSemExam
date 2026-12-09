@@ -9,7 +9,10 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class EmployeeLeaveService(HolidayDb db, HolidayService holidayService, IActivityLogService activityLog, TimeProvider clock)
+public class EmployeeLeaveService(HolidayDb db, 
+    IHolidayService holidayService,
+    IActivityLogService activityLog,
+    TimeProvider clock) : IEmployeeLeaveService
 {
     public const string UserNotFoundError = "Brugeren blev ikke fundet";
     public const string NotActiveEmployeeError = "Kun aktive medarbejdere kan fratræde";

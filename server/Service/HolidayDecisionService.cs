@@ -9,10 +9,10 @@ namespace Service;
 
 public class HolidayDecisionService(
     HolidayDb db,
-    HolidayService holidayService,
-    HolidayRequestService requestService,
+     IHolidayService holidayService,
+    IHolidayRequestService requestService,
     TimeProvider clock,
-    IActivityLogService activityLog)
+    IActivityLogService activityLog) : IHolidayDecisionService
 {
     public const string RequestNotFoundError = "Ferieanmodningen blev ikke fundet";
     public const string NotPendingError = "Kun ventende ferieanmodninger kan godkendes eller afvises";
@@ -76,8 +76,7 @@ public class HolidayDecisionService(
             request.Hours, requestService.SchedulesFor(request.UserId), request.Id);
         if (rules.Error != null)
             throw new BadRequestException(rules.Error);
-
-        // The status change and the usage lines are saved together, or not at all
+        
         using var transaction = db.BeginTransaction();
         var result = Decide(request, HolidayRequestStatus.Approved, accountantId, reason: null);
         holidayService.RecordUsage(request, accountantId);
@@ -113,9 +112,7 @@ public class HolidayDecisionService(
     private HolidayDecisionDTO Decide(HolidayRequest request, string status, string accountantId, string? reason)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-
-        // Only updates the request if it is still pending, so two accountants clicking at the same time
-        // can not both decide it
+        
         var updated = db.HolidayRequests
             .Where(r => r.Id == request.Id && r.Status == HolidayRequestStatus.Pending)
             .Set(r => r.Status, status)
