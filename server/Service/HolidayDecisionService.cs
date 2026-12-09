@@ -18,6 +18,7 @@ public class HolidayDecisionService(
     public const string NotPendingError = "Kun ventende ferieanmodninger kan godkendes eller afvises";
     public const string ReasonRequiredError = "Der skal angives en begrundelse for afvisningen";
     public const string ReasonTooLongError = "Begrundelsen må højst være 500 tegn";
+    public const string InactiveEmployeeError = "Medarbejderen er deaktiveret, så ferien kan ikke godkendes. Afvis anmodningen.";
 
     public const int MaxReasonLength = 500;
 
@@ -38,7 +39,7 @@ public class HolidayDecisionService(
                        join u in db.Users on r.UserId equals u.UserId
                        where r.Status == HolidayRequestStatus.Pending
                        orderby r.CreatedAt, r.StartDate
-                       select new { Request = r, u.Username })
+                       select new { Request = r, u.Username, u.IsActive })
             .ToList();
 
         return pending
@@ -55,9 +56,12 @@ public class HolidayDecisionService(
                     r.UserId, r.HolidayType, r.StartDate, r.EndDate, workingDays, schedules,
                     madeOn: DateOnly.FromDateTime(r.CreatedAt), existingRequestId: r.Id);
 
+                // A deactivated employee is no longer employed: the request can only be denied
+                var problem = p.IsActive ? rules.Error : InactiveEmployeeError;
+
                 return new PendingHolidayRequestDTO(
                     r.Id, r.UserId, p.Username, r.HolidayType, r.StartDate, r.EndDate, r.Hours, r.CreatedAt,
-                    rules.BalanceBefore, rules.BalanceAfter, rules.Error, warnings);
+                    rules.BalanceBefore, rules.BalanceAfter, problem, warnings);
             })
             .ToList();
     }
@@ -65,6 +69,8 @@ public class HolidayDecisionService(
     public HolidayDecisionDTO Approve(Guid requestId, string accountantId)
     {
         var request = FindPending(requestId);
+        if (!db.Users.Any(u => u.UserId == request.UserId && u.IsActive))
+            throw new BadRequestException(InactiveEmployeeError);
 
         var rules = requestService.CheckHolidayRules(request.UserId, request.HolidayType, request.StartDate,
             request.Hours, requestService.SchedulesFor(request.UserId), request.Id);
