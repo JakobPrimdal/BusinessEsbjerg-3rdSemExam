@@ -1,13 +1,16 @@
 ﻿import { useEffect, useState } from "react";
+import { LayoutList, Table2 } from "lucide-react";
 import type { PendingHolidayRequestDTO } from "@/api/Api";
 import { api } from "@/api/client";
 import { errorMessage } from "@/api/errors";
 import { formatDate, formatHours, typeLabel } from "@/holiday/balance";
+import { formatSentDate, loadView, pendingCountLabel, saveView, type PendingView } from "@/holiday/pending";
 import { warningsOf } from "@/holiday/warnings";
 import { InlineRuleWarnings } from "@/components/RuleWarnings";
+import { PendingRequestCards } from "@/components/PendingRequestCards";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -18,6 +21,7 @@ export function PendingRequestsPage() {
     const [busyId, setBusyId] = useState<string | null>(null);
     const [denyId, setDenyId] = useState<string | null>(null);
     const [reason, setReason] = useState("");
+    const [view, setView] = useState<PendingView>(() => loadView());
 
     async function load() {
         try {
@@ -64,6 +68,11 @@ export function PendingRequestsPage() {
         }
     }
 
+    function changeView(next: PendingView) {
+        setView(next);
+        saveView(next);
+    }
+
     function startDeny(id: string) {
         setDenyId(id);
         setReason("");
@@ -79,6 +88,26 @@ export function PendingRequestsPage() {
                     Ældste først. Saldoen er medarbejderens saldo ved feriens start, hvis du godkender. Røde fejl
                     forhindrer godkendelse, advarsler er op til dig.
                 </CardDescription>
+                <CardAction className="flex gap-1">
+                    <Button
+                        size="sm"
+                        variant={view === "table" ? "default" : "outline"}
+                        aria-pressed={view === "table"}
+                        onClick={() => changeView("table")}
+                    >
+                        <Table2 />
+                        Tabel
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant={view === "list" ? "default" : "outline"}
+                        aria-pressed={view === "list"}
+                        onClick={() => changeView("list")}
+                    >
+                        <LayoutList />
+                        Liste
+                    </Button>
+                </CardAction>
             </CardHeader>
             <CardContent className="grid gap-4">
                 {error && (
@@ -96,6 +125,24 @@ export function PendingRequestsPage() {
                 {requests?.length === 0 && <p className="text-sm text-muted-foreground">Der er ingen anmodninger, der venter.</p>}
 
                 {requests && requests.length > 0 && (
+                    <p className="text-sm font-medium">{pendingCountLabel(requests.length)}</p>
+                )}
+
+                {requests && requests.length > 0 && view === "list" && (
+                    <PendingRequestCards
+                        requests={requests}
+                        busyId={busyId}
+                        denyId={denyId}
+                        reason={reason}
+                        onReasonChange={setReason}
+                        onApprove={approve}
+                        onStartDeny={startDeny}
+                        onCancelDeny={() => setDenyId(null)}
+                        onDeny={deny}
+                    />
+                )}
+
+                {requests && requests.length > 0 && view === "table" && (
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -125,7 +172,7 @@ export function PendingRequestsPage() {
                                         <TableCell className={after < 0 ? "text-right text-destructive" : "text-right"}>
                                             {formatHours(after)}
                                         </TableCell>
-                                        <TableCell>{formatDate(r.createdAt?.slice(0, 10))}</TableCell>
+                                        <TableCell>{formatSentDate(r.createdAt)}</TableCell>
                                         <TableCell className="text-right">
                                             {denyId === r.id ? (
                                                 <div className="flex items-center justify-end gap-2">
