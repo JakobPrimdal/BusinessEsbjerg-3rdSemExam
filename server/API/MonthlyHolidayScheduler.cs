@@ -1,4 +1,5 @@
 ﻿using Service;
+using Service.Interfaces;
 
 namespace Api.Jobs;
 
@@ -14,8 +15,7 @@ public class MonthlyHolidayScheduler(
             try
             {
                 using var scope = scopeFactory.CreateScope();
-                var holidayService = scope.ServiceProvider.GetRequiredService<HolidayService>();
-
+                var holidayService = scope.ServiceProvider.GetRequiredService<IHolidayService>();
                 var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
                 var lastMonth = HolidayService.PreviousMonth(today);
 

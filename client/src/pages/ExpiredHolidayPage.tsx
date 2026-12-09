@@ -3,7 +3,7 @@ import type { ExpiredHolidayDTO } from "@/api/Api";
 import { api } from "@/api/client";
 import { holidayErrorMessage } from "@/api/errors";
 import { formatDate, formatHours, typeLabel } from "@/holiday/balance";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PageAlerts } from "@/components/PageAlerts";  
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -27,12 +27,8 @@ export function ExpiredHolidayPage() {
                     for 6. ferieuge). Lønsystemet står for udbetalingen.
                 </p>
             </div>
-
-            {error && (
-                <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                </Alert>
-            )}
+            
+            <PageAlerts error={error} />
 
             {!rows && !error && <p className="text-muted-foreground">Henter udløbet ferie…</p>}
 
@@ -55,8 +51,8 @@ export function ExpiredHolidayPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {rows.map((r, i) => (
-                                    <TableRow key={i}>
+                                {rows.map(r => (
+                                    <TableRow key={`${r.username}-${r.holidayType}-${r.usageStart}`}>
                                         <TableCell className="font-medium">{r.username}</TableCell>
                                         <TableCell>{typeLabel(r.holidayType ?? "")}</TableCell>
                                         <TableCell>

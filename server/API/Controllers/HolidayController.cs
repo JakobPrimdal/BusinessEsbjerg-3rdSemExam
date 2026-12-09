@@ -5,15 +5,16 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Service;
 using Service.DTOs;
-
+using Service.Interfaces;
 namespace Api.Controllers;
 
 
 public class HolidayController(
-    HolidayService holidayService,
-    HolidayRequestService requestService,
-    HolidayDecisionService decisionService,
-    HolidayCancellationService cancellationService) : ControllerBase
+ 
+    IHolidayService holidayService,
+    IHolidayRequestService requestService,
+    IHolidayDecisionService decisionService,
+    IHolidayCancellationService cancellationService) : ControllerBase
 {
 
     private const string Employee = nameof(UserRole.User);

@@ -4,6 +4,7 @@ import { UserRole } from "@/api/Api";
 import { api } from "@/api/client";
 import { adminErrorMessage } from "@/admin/users";
 import { formatDate, formatHours } from "@/holiday/balance";
+import { PageAlerts } from "@/components/PageAlerts"; 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +22,7 @@ export function EmployeeLeavePage() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [result, setResult] = useState<EmployeeLeaveDTO | null>(null);
-    
+
     useEffect(() => {
         api.userAdmin
             .userAdminGetUsers()
@@ -54,12 +55,7 @@ export function EmployeeLeavePage() {
                     deaktiveres, og den ubrugte ferie vises til lønsystemet.
                 </p>
             </div>
-
-            {error && (
-                <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                </Alert>
-            )}
+            <PageAlerts error={error} />
 
             {result && (
                 <Card>
@@ -105,7 +101,7 @@ export function EmployeeLeavePage() {
                             onChange={e => { setLastWorkingDay(e.target.value); setConfirming(false); }}
                         />
                     </div>
-                    
+
                     {confirming ? (
                         <div className="grid gap-3">
                             <Alert variant="destructive">
