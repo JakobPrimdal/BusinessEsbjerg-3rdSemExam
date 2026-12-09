@@ -426,9 +426,15 @@ Because the pipeline runs on pull requests, a change that breaks an existing tes
 
 
 ## Database
+This project uses a relational database to persist application data. 
+Thereby, the project is designed to use PostgreSQL as its production database, while SQLite is currently used for local development and testing.
 
-* TBA
-* The use of ORM
+Using SQLite during development provides a lightweight database solution that does not require a separate and/or centralized database server. 
+Therefore, this also allows every dev to have their own database to test and to modify in any way - without it causing issues for other devs or the production database.
+
+Furthermore, this project uses linq2db as its Object-Relational Mapper (ORM). 
+Which allows us to work with database records as C# objects instead of manually writing SQL statements for every database operation. 
+It provides a mapping between the application's entity classes and the corresponding database tables.
 
 ### Database Seeding
 The database is seeded automatically every time the backend starts, so a fresh installation works without any manual SQL or import steps.
@@ -452,10 +458,23 @@ They are in the API layer because they need things the Infrastructure layer does
 
 
 ## Sustainability
-* TBA
-* Lighthouse report
-* Big O
-* More
+In this project, sustainability has been considered through several aspects.
+
+### Frontend Performance
+To measure our frontend's performance we have used Google Lighthouse from which you can see the results here:
+
+* TBA - Light House report
+
+### Efficiency
+Efficiency measured as 'Big O' is another important aspect of sustainability. 
+The goal has been to favor efficient complexity of operations - meaning that we strive to use the most effective processing particularly when working with collections, database results and datasets.
+
+
+### Database Efficiency
+Database efficiency is important because unnecessary database operations can increase processing time and resource usage. 
+
+Queries should be designed to retrieve only the data required by the application and avoid unnecessary database calls or processing. 
+This helps keep data access efficient and supports the application's ability to handle larger amounts of data.
 
 
 ## Future improvements
