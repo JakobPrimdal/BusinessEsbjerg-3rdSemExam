@@ -53,3 +53,115 @@ jobs:
       
       - name: Run tests
         run: dotnet test --no-build
+
+  test-e2e:
+    name: Playwright E2E tests
+    runs-on: ubuntu-latest
+    needs: [ test-client, test-server ]
+    timeout-minutes: 20
+    
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      
+      - name: Set up Bun and client
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install client dependencies
+        working-directory: client
+        run: bun install --frozen-lockfile
+      
+      - name: Set up Node and playwright
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install E2E dependencies
+        working-directory: tests/E2ETests
+        run: npm ci
+      
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      
+      - name: Install Playwright browsers and dependencies
+        working-directory: tests/E2ETests
+        run: npx playwright install --with-deps
+
+      - name: Start backend
+        run: |
+          dotnet run \
+            --project server/API/Api.csproj \
+            --configuration Release \
+            --no-launch-profile \
+            > /tmp/backend.log 2>&1 &
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://localhost:5194
+
+          ConnectionStrings__Db: "Data Source=/tmp/e2e-test.db;Foreign Keys=True"
+
+          Jwt__Issuer: business-esb-server
+          Jwt__Audience: business-esb-client
+          Jwt__Secret: ${{ secrets.JWT_SECRET }}
+
+          Admin__Username: ${{ secrets.ADMIN_USERNAME }}
+          Admin__Password: ${{ secrets.ADMIN_PASSWORD }}
+
+          Cors__Origins__0: http://localhost:3000
+      
+      - name: Wait for backend
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:5194/swagger > /dev/null; then
+              echo "Backend is ready!"
+              exit 0
+            fi
+            echo "Waiting for backend..."
+            sleep 2
+          done
+          
+          echo "Backend failed to start!"
+          cat /tmp/backend.log
+          exit 1
+      
+      - name: Start frontend
+        working-directory: client
+        run: |
+          nohup bun run dev > /tmp/frontend.log 2>&1 &
+        env:
+          BUN_PUBLIC_API_URL: http://localhost:5194
+      
+      - name: Wait for frontend
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:3000 > /dev/null; then
+              echo "Frontend is ready!"
+              exit 0
+            fi
+            echo "Waiting for frontend..."
+            sleep 2
+          done
+          
+          echo "Frontend failed to start!"
+          cat /tmp/frontend.log
+          exit 1
+      
+      - name: Run E2E tests
+        working-directory: tests/E2ETests
+        run: npx playwright test
+        env:
+          CI: true
+          E2E_EMPLOYEE_USERNAME: ${{ secrets.E2E_EMPLOYEE_USERNAME }}
+          E2E_EMPLOYEE_PASSWORD: ${{ secrets.E2E_EMPLOYEE_PASSWORD }}
+          
+      - name: Show backend logs if tests fail
+        if: failure()
+        run: cat /tmp/backend.log
+
+      - name: Show frontend logs if tests fail
+        if: failure()
+        run: cat /tmp/frontend.log

@@ -30,12 +30,9 @@ builder.Services.AddScoped<ILoginDb>(sp => sp.GetRequiredService<LoginDb>());
 var holidayDbOptions = new DataOptions<HolidayDb>(options);
 builder.Services.AddScoped<HolidayDb>(_ => new HolidayDb(holidayDbOptions));
 
-builder.Services.AddScoped<HolidayService>();
+builder.Services.AddScoped<IHolidayService, HolidayService>();
 builder.Services.AddScoped<AuthService>();
 
-builder.Services.AddScoped<HolidayRequestService>();
-builder.Services.AddScoped<HolidayDecisionService>();
-builder.Services.AddScoped<HolidayCancellationService>();
 builder.Services.AddScoped<HolidayTransferService>();
 builder.Services.AddScoped<HolidayTransferDecisionService>();
 
@@ -47,6 +44,10 @@ builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IHolidayRuleSetService, HolidayRuleSetService>();
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
+builder.Services.AddScoped<IHolidayDecisionService, HolidayDecisionService>();
+builder.Services.AddScoped<IHolidayCancellationService, HolidayCancellationService>();
+builder.Services.AddScoped<IEmployeeLeaveService, EmployeeLeaveService>();
+builder.Services.AddScoped<IHolidayRequestService, HolidayRequestService>();
 
 // Admin seeder
 builder.Services.AddScoped<AdminSeeder>();

@@ -52,10 +52,10 @@ public class AuthController(IAuthService authService) : ControllerBase
     private string CurrentUserId()
         => User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
 
-    private static CookieOptions CookieSettings(DateTimeOffset? expires) => new()
+    private CookieOptions CookieSettings(DateTimeOffset? expires) => new()
     {
         HttpOnly = true,
-        Secure = true,
+        Secure = Request.IsHttps, // true in Prod - false over localhost
         SameSite = SameSiteMode.Strict,
         Expires = expires
     };

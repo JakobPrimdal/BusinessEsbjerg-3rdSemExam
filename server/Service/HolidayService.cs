@@ -9,8 +9,7 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog)
-{
+public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog) : IHolidayService{
     public const string EarnedType = "earned";     // + holiday earned in a month (the monthly job)
     private const string UsageType = "usage";       // - holiday taken: written when a request is approved
     private const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)

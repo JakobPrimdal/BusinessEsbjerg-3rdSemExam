@@ -36,8 +36,8 @@ public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> option
 
 public class ApiFactory : WebApplicationFactory<Program>
 {
-    // Own DB file, so these tests never shares (or re-seeds) the one TestAuthController uses.
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), "closedday-test.db");
+    // A new name every time no file from an older run (with old tables) and no file shared by two test classes.
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"closedday-test-{Guid.NewGuid():N}.db");
 
     public ApiFactory()
     {
