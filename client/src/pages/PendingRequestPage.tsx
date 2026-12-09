@@ -162,7 +162,8 @@ export function PendingRequestsPage() {
                                 return (
                                     <TableRow key={r.id}>
                                         <TableCell className="font-medium">{r.username}</TableCell>
-                                        <TableCell>
+                                        {/* Table cells do not wrap by default: let the warnings wrap here instead of widening the table */}
+                                        <TableCell className="min-w-56 whitespace-normal">
                                             {formatDate(r.startDate)} - {formatDate(r.endDate)}
                                             {r.problem && <p className="text-sm text-destructive">{r.problem}</p>}
                                             <InlineRuleWarnings warnings={warningsOf(r.warnings)} />
@@ -175,21 +176,24 @@ export function PendingRequestsPage() {
                                         <TableCell>{formatSentDate(r.createdAt)}</TableCell>
                                         <TableCell className="text-right">
                                             {denyId === r.id ? (
-                                                <div className="flex items-center justify-end gap-2">
+                                                // The reason field above the buttons, so the column does not get wider
+                                                <div className="ml-auto flex w-52 flex-col items-end gap-2">
                                                     <Input
-                                                        className="w-56"
+                                                        className="w-full"
                                                         placeholder="Begrundelse"
                                                         value={reason}
                                                         maxLength={500}
                                                         onChange={e => setReason(e.target.value)}
                                                         autoFocus
                                                     />
-                                                    <Button size="sm" variant="destructive" disabled={busy || !reason.trim()} onClick={() => deny(r)}>
-                                                        Afvis
-                                                    </Button>
-                                                    <Button size="sm" variant="outline" disabled={busy} onClick={() => setDenyId(null)}>
-                                                        Fortryd
-                                                    </Button>
+                                                    <div className="flex gap-2">
+                                                        <Button size="sm" variant="destructive" disabled={busy || !reason.trim()} onClick={() => deny(r)}>
+                                                            Afvis
+                                                        </Button>
+                                                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setDenyId(null)}>
+                                                            Fortryd
+                                                        </Button>
+                                                    </div>
                                                 </div>
                                             ) : (
                                                 <div className="flex justify-end gap-2">
