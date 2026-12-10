@@ -78,7 +78,7 @@ public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityL
 
         db.Insert(request);
 
-        activityLog.Log(userId, "holiday.transfer-requested", $"Anmodede om overførsel af {request.Hours:0.##} timer fra " + account.HolidayType + $"({account.EarningStart:dd.MM.yyyy}–{account.EarningEnd:dd.MM.yyyy})");
+        activityLog.Log(userId, ActivityLogActions.TransferRequested, $"Anmodede om overførsel af {request.Hours:0.##} timer fra {account.HolidayType} ({account.EarningStart:dd.MM.yyyy}–{account.EarningEnd:dd.MM.yyyy})");
 
         transaction.Commit();
 

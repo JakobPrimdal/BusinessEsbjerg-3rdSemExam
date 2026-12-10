@@ -115,7 +115,7 @@ public class HolidayTransferDecisionService(HolidayDb db, HolidayTransferService
             CreatedAt = now
         });
 
-        activityLog.Log(accountantId, "holiday.transfer-approved", $"Godkendte overførsel af {request.Hours:0.##} timer for " + UsernameOf(request.UserId) + " til perioden fra " + $"{targetAccount.EarningStart:dd.MM.yyyy}");
+        activityLog.Log(accountantId, ActivityLogActions.TransferApproved, $"Godkendte overførsel af {request.Hours:0.##} timer for {UsernameOf(request.UserId)} til perioden fra {targetAccount.EarningStart:dd.MM.yyyy}");
 
         transaction.Commit();
 
@@ -154,7 +154,7 @@ public class HolidayTransferDecisionService(HolidayDb db, HolidayTransferService
         if (updated == 0)
             throw new BadRequestException("Only pending holiday transfer requests can be approved or denied");
 
-        activityLog.Log(accountantId, "holiday.transfer-denied", $"Afviste overførsel for " + UsernameOf(request.UserId) + $"på {request.Hours:0.##} timer. Begrundelse: " + validReason);
+        activityLog.Log(accountantId, ActivityLogActions.TransferDenied, $"Afviste overførsel for {UsernameOf(request.UserId)} på {request.Hours:0.##} timer. Begrundelse: {validReason}");
 
         transaction.Commit();
 
