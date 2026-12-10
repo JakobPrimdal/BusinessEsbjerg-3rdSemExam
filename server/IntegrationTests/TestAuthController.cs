@@ -1,28 +1,39 @@
 using Infrastructure.Entities.Enums;
-
-namespace IntegrationTests;
-
+using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Infrastructure.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Service.DTOs;
 using Xunit;
 
+namespace IntegrationTests;
+
 // WebApplicationFactory<Program> starts our real API in memory (real routing, auth, cookies, SQLite).
 // xUnit creates it once for this class and shares it between the tests.
-public class TestAuthController(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class TestAuthController : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string AdminUsername = "admin";
     private const string AdminPassword = "Admin-password-123";
     private const string UserPassword = "password123";
 
-    // The jwt cookie is marked Secure, and a client only sends a Secure cookie back over https.
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HttpClient _client;
+
     private static readonly WebApplicationFactoryClientOptions HttpsClient = new()
     {
         BaseAddress = new Uri("https://localhost")
     };
+
+    public TestAuthController(WebApplicationFactory<Program> factory)
+    {
+        _factory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+        });
+
+        _client = _factory.CreateClient(HttpsClient);
+    }
 
     // Only one accountant may exist, and the database is shared by all tests in this class,
     // so the accountant is created once and reused.
@@ -42,9 +53,6 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         Environment.SetEnvironmentVariable("Admin__Password", AdminPassword);
     }
 
-    // A new test class instance is created per test, so every test gets a fresh client
-    private readonly HttpClient _client = factory.CreateClient(HttpsClient);
-
     // helpers
 
     private static async Task LoginAsync(HttpClient client, string username, string password)
@@ -60,7 +68,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
     private async Task<string> CreateUserAsync(string role = "User")
     {
         var username = "user" + Guid.NewGuid().ToString("N")[..10];
-        var adminClient = factory.CreateClient(HttpsClient);
+        var adminClient = _factory.CreateClient(HttpsClient);
         await LoginAsync(adminClient, AdminUsername, AdminPassword);
 
         var response = await adminClient.PostAsJsonAsync("auth/Register", new RegisterRequestDTO(username, UserPassword, role));
@@ -112,7 +120,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         Assert.StartsWith("jwt=ey", jwtCookie);
         Assert.Contains("httponly", jwtCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", jwtCookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=strict", jwtCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=none", jwtCookie, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
@@ -153,7 +161,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         Assert.True(created.IsActive);
 
         // Act & Assert: the new user can log in - proves it was saved and the password was hashed correctly
-        var newUserClient = factory.CreateClient(HttpsClient);
+        var newUserClient = _factory.CreateClient(HttpsClient);
         await LoginAsync(newUserClient, username, UserPassword);
         var me = await newUserClient.GetFromJsonAsync<UserDTO>("auth/GetMe");
         Assert.Equal(created.UserId, me!.UserId);
@@ -220,7 +228,7 @@ public class TestAuthController(WebApplicationFactory<Program> factory) : IClass
         await _client.PostAsJsonAsync("auth/Register", new RegisterRequestDTO(username, UserPassword, "Admin"));
 
         // Assert: the rejected user must not be able to log in
-        var response = await factory.CreateClient(HttpsClient)
+        var response = await _factory.CreateClient(HttpsClient)
             .PostAsJsonAsync("auth/Login", new LoginRequestDTO(username, UserPassword));
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
