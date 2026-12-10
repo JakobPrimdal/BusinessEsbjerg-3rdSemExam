@@ -12,8 +12,8 @@ This means that every variable that makes up any holiday ruleset (A holiday rule
 
 
 ## Links for deployments
-* Link for the deployed client side of this exam project: 
-* Link for the deployed server side of this exam project:
+* Link for the deployed client side of this exam project:
+* Link for the deployed server side of this exam project: https://backend-3rd-sem-exam.fly.dev/swagger
 
 
 ## Project Management
