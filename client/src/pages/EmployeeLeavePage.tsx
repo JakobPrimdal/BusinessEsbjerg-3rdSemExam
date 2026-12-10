@@ -49,7 +49,7 @@ export function EmployeeLeavePage() {
     return (
         <div className="w-full max-w-3xl space-y-6">
             <div>
-                <h1 className="text-2xl font-semibold">Opsigelse</h1>
+                <h1 className="text-2xl font-semibold">Opsigelse - deployment test</h1>
                 <p className="text-muted-foreground">
                     Registrer at en medarbejder fratræder. Ventende ferie og ferie efter sidste arbejdsdag annulleres, kontoen
                     deaktiveres, og den ubrugte ferie vises til lønsystemet.
