@@ -1,3 +1,6 @@
+# Tests
+src/tests/
+
 bin/
 obj/
 .git/
