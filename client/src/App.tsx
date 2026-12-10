@@ -153,7 +153,7 @@ export function App() {
                 }
               />
                 <Route
-                    path="/admin/fratraeden"
+                    path="/admin/opsigelse"
                     element={
                         <RequireRole role={UserRole.Admin}>
                             <EmployeeLeavePage />

@@ -83,7 +83,7 @@ public class EmployeeLeaveService(HolidayDb db,
         db.Users.Where(u => u.UserId == userId).Set(u => u.IsActive, false).Update();
 
         activityLog.Log(adminId, ActivityLogActions.EmployeeLeft,
-            $"Registrerede fratræden for {user.Username}, sidste arbejdsdag {lastWorkingDay:dd.MM.yyyy}. " +
+            $"Registrerede opsigelse for {user.Username}, sidste arbejdsdag {lastWorkingDay:dd.MM.yyyy}. " +
             $"Ubrugt ferie: {weeks1To5:0.##} timer (ferie), {week6:0.##} timer (6. ferieuge)");
 
         transaction.Commit();

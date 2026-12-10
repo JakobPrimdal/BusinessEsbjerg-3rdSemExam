@@ -49,7 +49,7 @@ export function EmployeeLeavePage() {
     return (
         <div className="w-full max-w-3xl space-y-6">
             <div>
-                <h1 className="text-2xl font-semibold">Fratræden</h1>
+                <h1 className="text-2xl font-semibold">Opsigelse</h1>
                 <p className="text-muted-foreground">
                     Registrer at en medarbejder fratræder. Ventende ferie og ferie efter sidste arbejdsdag annulleres, kontoen
                     deaktiveres, og den ubrugte ferie vises til lønsystemet.
@@ -111,7 +111,7 @@ export function EmployeeLeavePage() {
                             </Alert>
                             <div className="flex gap-2">
                                 <Button variant="destructive" disabled={busy} onClick={registerLeave}>
-                                    {busy ? "Registrerer..." : "Bekræft fratræden"}
+                                    {busy ? "Registrerer..." : "Bekræft opsigelse"}
                                 </Button>
                                 <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>
                                     Fortryd
@@ -120,7 +120,7 @@ export function EmployeeLeavePage() {
                         </div>
                     ) : (
                         <Button disabled={!userId || !lastWorkingDay} onClick={() => setConfirming(true)}>
-                            Registrer fratræden
+                            Registrer opsigelse
                         </Button>
                     )}
                 </CardContent>

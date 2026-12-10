@@ -1,3 +1,7 @@
+# Test projects
+IntegrationTests/
+UnitTests/
+
 node_modules
 dist
 .git
