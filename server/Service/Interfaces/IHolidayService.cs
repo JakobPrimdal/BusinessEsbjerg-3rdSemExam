@@ -5,7 +5,7 @@ namespace Service.Interfaces;
 
 public interface IHolidayService
 {
-    public int AddMonthlyHolidayForAll(DateOnly anyDayInMonth);
+    public int AddMonthlyHolidayForAll(DateOnly anyDayInMonth, string? triggeredBy = null);
 
     public bool AddMonthlyHoliday(string userId, DateOnly anyDayInMonth);
 

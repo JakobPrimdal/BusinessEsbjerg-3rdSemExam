@@ -32,7 +32,8 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     public static decimal RoundHours(decimal hours)
         => Math.Round(hours, HourDecimals, MidpointRounding.AwayFromZero);
 
-    public int AddMonthlyHolidayForAll(DateOnly anyDayInMonth)
+    // triggeredBy = the admin's user id when started manually, null when started by the scheduler (logged as "System")
+    public int AddMonthlyHolidayForAll(DateOnly anyDayInMonth, string? triggeredBy = null)
     {
         var month = FirstDayOfMonth(anyDayInMonth);
         var lastDay = month.AddMonths(1).AddDays(-1);
@@ -46,14 +47,12 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
 
         var added = 0;
         foreach (var userId in userIds)
-        {
             if (AddMonthlyHoliday(userId, month))
                 added++;
-        }
+
         if (added > 0)
-           
-            activityLog.Log(null, ActivityLogActions.MonthlyHolidayAdded,
-                $"Ferie for {month:MM.yyyy} tilføjet for {added} medarbejder(e)");
+            activityLog.Log(triggeredBy, ActivityLogActions.MonthlyHolidayAdded, $"Ferie for {month:MM.yyyy} tilføjet for {added} medarbejder(e)");
+        
         return added;
     }
 
@@ -61,9 +60,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     {
         var month = FirstDayOfMonth(anyDayInMonth);
 
-        var ruleSet = FindRuleSet(month)
-                      ?? throw new InvalidOperationException(
-                          $"No active holiday rule set exists for {month}.");
+        var ruleSet = FindRuleSet(month) ?? throw new InvalidOperationException($"No active holiday rule set exists for {month}.");
 
         var earning = CalculateMonth(userId, month, ruleSet);
 
