@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service.DTOs;
 using Service.Interfaces;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Api.Controllers;
 
@@ -31,16 +32,17 @@ public class HolidayRuleSetController(IHolidayRuleSetService ruleSetService) : C
     [HttpPost("ruleset/" + nameof(CreateHolidayRuleSet))]
     public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> CreateHolidayRuleSet([FromBody] HolidayRuleSetDTOs.HolidayRuleSetRequestDTO dto)
     {
-        var createdBy = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name;
+        var username = User.Identity!.Name!;
+        var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
 
-        return ruleSetService.CreateVersion(dto, createdBy!);
+        return ruleSetService.CreateVersion(dto, username, userId);
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("ruleset/" + nameof(ToggleActive))]
     public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> ToggleActive(Guid id)
     {
-        return ruleSetService.ToggleActive(id);
+        return ruleSetService.ToggleActive(id, User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
     }
 
     [HttpGet("ruleset/" + nameof(GetRulesById))]

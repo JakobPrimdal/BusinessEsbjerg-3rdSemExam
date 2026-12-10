@@ -33,7 +33,7 @@ public class HolidayController(
     [HttpPost("holiday/" + nameof(AddMonth))]
     public IActionResult AddMonth([FromQuery] DateOnly month)
     {
-        var count = holidayService.AddMonthlyHolidayForAll(month);
+        var count = holidayService.AddMonthlyHolidayForAll(month, CurrentUserId());
         return Ok(new { month = HolidayService.FirstDayOfMonth(month), usersUpdated = count });
     }
 

@@ -6,26 +6,15 @@ namespace Infrastructure.Entities;
 public class ActivityLog
 {
     [PrimaryKey] public Guid Id { get; set; }
-
-    // Who did it. Null when the system did it (e.g. the monthly holiday job).
     public string? UserId { get; set; }
-
-    // Copy of the username at the time of the action, so the log still reads correctly
-    // if the user is renamed or deactivated later.
     public string Username { get; set; } = "";
 
-    // What kind of action, one of ActivityLogActions
     public string Action { get; set; } = "";
-
-    // Human-readable description in Danish, e.g. "Godkendte ferie for anna: 01.12.2026–05.12.2026"
     public string Details { get; set; } = "";
 
-    // When, in UTC
     public DateTime CreatedAt { get; set; }
 }
 
-// The action codes the frontend translates to Danish labels.
-// Add a constant here (and a label in the frontend) when a new action starts being logged.
 public static class ActivityLogActions
 {
     public const string UserCreated = "user.created";
@@ -41,6 +30,9 @@ public static class ActivityLogActions
     public const string CancellationRequested = "holiday.cancellation-requested";
     public const string CancellationApproved = "holiday.cancellation-approved";
     public const string CancellationDenied = "holiday.cancellation-denied";
+    public const string TransferRequested = "holiday.transfer-requested";
+    public const string TransferApproved = "holiday.transfer-approved";
+    public const string TransferDenied = "holiday.transfer-denied";
     public const string ClosedDayCreated = "closedday.created";
     public const string ClosedDayUpdated = "closedday.updated";
     public const string ClosedDayToggled = "closedday.toggled";

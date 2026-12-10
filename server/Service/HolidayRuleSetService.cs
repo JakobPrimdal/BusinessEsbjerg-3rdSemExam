@@ -8,7 +8,7 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayRuleSetService(HolidayDb db, TimeProvider clock) : IHolidayRuleSetService
+public class HolidayRuleSetService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog) : IHolidayRuleSetService
 {
     public IReadOnlyList<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetAllRuleSets()
     {
@@ -43,7 +43,7 @@ public class HolidayRuleSetService(HolidayDb db, TimeProvider clock) : IHolidayR
         return GetRulesForDate(today);
     }
     
-    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO CreateVersion(HolidayRuleSetDTOs.HolidayRuleSetRequestDTO ruleSetDTO, string createdBy)
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO CreateVersion(HolidayRuleSetDTOs.HolidayRuleSetRequestDTO ruleSetDTO, string createdBy, string? userId = null)
     {
         if (ruleSetDTO == null)
             throw new BadRequestException("Rule set is required.");
@@ -53,30 +53,26 @@ public class HolidayRuleSetService(HolidayDb db, TimeProvider clock) : IHolidayR
         HolidayRuleSet ruleSet = HolidayRuleSetDTOs.MapToEntity(ruleSetDTO);
         ValidateRuleSet(ruleSet);
 
-        // Get the latest existing version.
         var latestVersion = db.HolidayRuleSets
             .Where(rs => rs.IsActive)
             .OrderByDescending(rs => rs.ValidFrom)
             .FirstOrDefault();
 
-        // New versions must be chronologically ordered.
-        if (latestVersion != null &&
-            ruleSet.ValidFrom <= latestVersion.ValidFrom)
-        {
+        if (latestVersion != null && ruleSet.ValidFrom <= latestVersion.ValidFrom)
             throw new BadRequestException("ValidFrom must be later than the latest version. You cannot have two rulesets valid at the same time.");
-        }
 
-        // Never reuse metadata supplied by the caller.
         ruleSet.Id = Guid.NewGuid();
         ruleSet.CreatedBy = createdBy;
         ruleSet.CreatedAt = clock.GetUtcNow().UtcDateTime;
 
         db.Insert(ruleSet);
+        
+        activityLog.Log(userId, ActivityLogActions.RuleSetCreated, $"Oprettede regelsæt gældende fra {ruleSet.ValidFrom:dd.MM.yyyy}");
 
         return HolidayRuleSetDTOs.MapToResponseDTO(ruleSet);
     }
 
-    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO ToggleActive(Guid id)
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO ToggleActive(Guid id, string userId)
     {
         var ruleSet = db.HolidayRuleSets.FirstOrDefault(rs => rs.Id == id);
 
@@ -90,6 +86,8 @@ public class HolidayRuleSetService(HolidayDb db, TimeProvider clock) : IHolidayR
         ruleSet.IsActive = !ruleSet.IsActive;
 
         db.Update(ruleSet);
+        
+        activityLog.Log(userId, ActivityLogActions.RuleSetToggled, $"{(ruleSet.IsActive ? "Aktiverede" : "Deaktiverede")} regelsæt gældende fra {ruleSet.ValidFrom:dd.MM.yyyy}");
 
         return HolidayRuleSetDTOs.MapToResponseDTO(ruleSet);
     }

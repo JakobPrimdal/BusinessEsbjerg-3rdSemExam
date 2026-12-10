@@ -57,21 +57,26 @@ public class HolidayCancellationService(HolidayDb db,
 
     private HolidayCancellationDTO WithdrawPending(HolidayRequest request)
     {
+        using var transaction = db.BeginTransaction();
+
         var updated = db.HolidayRequests
             .Where(r => r.Id == request.Id && r.Status == HolidayRequestStatus.Pending)
             .Set(r => r.Status, HolidayRequestStatus.Withdrawn)
             .Update();
         if (updated == 0)
             throw new BadRequestException(StatusChangedError);
-        
-        activityLog.Log(request.UserId, ActivityLogActions.HolidayWithdrawn,
-            $"Trak ferieanmodning tilbage: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
 
-        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Withdrawn, HoursReturned: true, 
-            request.Hours);
+        activityLog.Log(request.UserId, ActivityLogActions.HolidayWithdrawn, $"Trak ferieanmodning tilbage: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
+
+        transaction.Commit();
+
+        return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.Withdrawn, HoursReturned: true, request.Hours);
     }
+    
     private HolidayCancellationDTO RequestCancellation(HolidayRequest request)
     {
+        using var transaction = db.BeginTransaction();
+
         var updated = db.HolidayRequests
             .Where(r => r.Id == request.Id && r.Status == HolidayRequestStatus.Approved)
             .Set(r => r.Status, HolidayRequestStatus.CancellationRequested)
@@ -86,6 +91,8 @@ public class HolidayCancellationService(HolidayDb db,
         
         activityLog.Log(request.UserId, ActivityLogActions.CancellationRequested,
             $"Anmodede om annullering af ferie: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
+
+        transaction.Commit();
 
         return new HolidayCancellationDTO(request.Id, HolidayRequestStatus.CancellationRequested,
             HoursReturned: false, request.Hours);
