@@ -484,6 +484,9 @@ This helps keep data access efficient and supports the application's ability to 
 
 ## AI Disclosure
 
+AI was used as a learning tool to explain concepts and as a brainstorming tool to consider options on ideas proposed by the team.
+All generated suggestions were reviewed by the team. After thorough discussion some of them were adopted in the project.
+It was used to support grammar checks and in assisting with improving project documentation-README.
 * TBA
 
 Moodle requirements includes this for AI Disclosure
