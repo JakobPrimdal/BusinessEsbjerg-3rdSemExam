@@ -406,18 +406,26 @@ Consequently, some parts and features have been tested more than others, dependi
 
 A GitHub Actions workflow (pipeline-tests.yml) runs on every push and pull request to main.
 
-It has two independent jobs:
+The pipeline-tests workflow contains three jobs:
 * Frontend tests: installs dependencies with a frozen lockfile (`bun install --frozen-lockfile`) and runs bun test. 
-* Backend tests: restores, builds and runs dotnet test for the whole solution, which executes both the unit and integration tests.
+* Backend tests: restores dependencies, builds and runs dotnet test for the whole solution, which executes both the unit and integration tests.
+* Playwright E2E tests: Runs end-to-end tests using Playwright to verify the interaction between the frontend and backend. This job depends on both the frontend and backend test jobs to pass successfully.
+
+The frontend and backend jobs run independently, which allows them to be run in parallel. After both job passes, the E2E job runs, ensuring that individual components pass their tests before testing the fullstack flow.
 
 Because the pipeline runs on pull requests, a change that breaks an existing test is detected before it is merged.
 
 
 ## Continuous Deployment (CD)
+This project uses GitHub Actions to automate the deployment of both the frontend and backend of this project.
 
-* TBA
-* Short intro
-* Deployment of both frontend, backend, and Postgres DB
+The automation is done via a separate workflow (deployment.ymml) when the CI workflow completes successfully following a push to main.
+
+The deployment workflow contains two steps:
+1. Backend deployment: The backend is deployed to Fly.io first. It uses the backend Dockerfile and its Fly.io configuration (fly.toml)
+2. Frontend deployment: The frontend is deployed second and is dependent on the success of the backend's deployment, this makes sure that a frontend that isn't supported by the deployed backend can be deployed. It uses the frontend Dockerfile and its Fly.io configuration (fly.toml)
+
+By automation the deployment process, changes merged into `main` branch can be deployed without manually having to build and deploy each new version.
 
 
 ## Environments
