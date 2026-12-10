@@ -151,11 +151,11 @@ This repo's `main` branch is protected with a rule set that enforces two rules o
 
 ### HttpOnly, Secure, and SameSite
 
-| Measure           | Benefit                                                                              |
-|-------------------|--------------------------------------------------------------------------------------|
-| `HttpOnly`        | JavaScript cannot read the cookie, so an XSS attack cannot steal the token.          |
-| `Secure`          | The cookie is only sent over HTTPS, so it cannot be intercepted on the network.      |
-| `SameSite=Strict` | The cookie is only sent for requests from our own site, which protects against CSRF. |
+| Measure         | Benefit                                                                              |
+|-----------------|--------------------------------------------------------------------------------------|
+| `HttpOnly`      | Prevents JavaScript from accessing the cookie, reducing the risk of token theft through Cross-Site Scripting (XSS) attacks. |
+| `Secure`        | Ensures the cookie is only transmitted over HTTPS, protecting it from being exposed over unencrypted connections. |
+| `SameSite=None` | Allows the cookie to be included in cross-site requests, which is necessary because the frontend and backend are hosted on separate sites. It requires the Secure attribute to be enabled. |
 
 
 ### Additional measures
