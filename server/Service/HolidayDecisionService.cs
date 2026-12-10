@@ -82,6 +82,9 @@ public class HolidayDecisionService(
         holidayService.RecordUsage(request, accountantId);
         transaction.Commit();
 
+        activityLog.Log(accountantId, ActivityLogActions.HolidayApproved,
+            $"Godkendte ferie for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
+        
         return result;
     }
 
