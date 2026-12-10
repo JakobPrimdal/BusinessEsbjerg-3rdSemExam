@@ -2,9 +2,11 @@ using Infrastructure;
 using Infrastructure.Entities;
 using LinqToDB;
 using Microsoft.Data.Sqlite;
+using NSubstitute;
 using Service;
 using Service.DTOs;
 using Service.Exceptions;
+using Service.Interfaces;
 
 namespace UnitTests.Service;
 
@@ -30,7 +32,7 @@ public class TestHolidayRuleSetService : IDisposable
         _db.CreateTable<HolidayRuleSet>();
 
         _clock = new FixedTimeProvider(FixedNow);
-        _sut = new HolidayRuleSetService(_db, _clock);
+        _sut = new HolidayRuleSetService(_db, _clock, Substitute.For<IActivityLogService>());
     }
 
     public void Dispose()

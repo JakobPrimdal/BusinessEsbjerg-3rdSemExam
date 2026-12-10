@@ -10,9 +10,9 @@ public interface IHolidayRuleSetService
 
     HolidayRuleSetDTOs.HolidayRuleSetResponseDTO? GetCurrentRuleSet();
 
-    HolidayRuleSetDTOs.HolidayRuleSetResponseDTO CreateVersion(HolidayRuleSetDTOs.HolidayRuleSetRequestDTO ruleSet, string createdBy);
+    HolidayRuleSetDTOs.HolidayRuleSetResponseDTO CreateVersion(HolidayRuleSetDTOs.HolidayRuleSetRequestDTO ruleSet, string createdBy, string? userId = null);
 
-    HolidayRuleSetDTOs.HolidayRuleSetResponseDTO ToggleActive(Guid id);
+    HolidayRuleSetDTOs.HolidayRuleSetResponseDTO ToggleActive(Guid id, string userId);
 
     HolidayRuleSetDTOs.HolidayRuleSetResponseDTO GetRulesById(Guid id);
 }
