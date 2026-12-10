@@ -52,6 +52,12 @@ jobs:
 
       - name: Deploy frontend
         working-directory: client
-        run: flyctl deploy --config fly.toml --dockerfile Dockerfile .
+        run: |
+          flyctl deploy \
+            --config fly.toml \
+            --dockerfile Dockerfile \
+            --build-arg BUN_PUBLIC_API_URL="$BUN_PUBLIC_API_URL" \
+            .
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          BUN_PUBLIC_API_URL: ${{ vars.BUN_PUBLIC_API_URL }}
