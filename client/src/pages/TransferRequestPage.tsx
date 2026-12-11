@@ -3,6 +3,7 @@ import type { HolidayAccountDTO, HolidayTransferRequestDTO } from "@/api/Api";
 import { api } from "@/api/client";
 import { transferErrorMessage } from "@/api/errors";
 import { WEEKS_1_5, formatDate, formatHours, periodLabel, sortAccounts, todayIso, typeLabel } from "@/holiday/balance";
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -136,14 +137,12 @@ export function TransferRequestPage() {
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="transfer-date">Dato for aftalen</Label>
-                                <Input
+                                <DatePicker
                                     id="transfer-date"
-                                    type="date"
                                     min={minDate}
                                     max={maxDate}
                                     value={agreementDate}
-                                    onChange={e => setAgreementDate(e.target.value)}
-                                    required
+                                    onChange={setAgreementDate}
                                 />
                             </div>
                         </div>
