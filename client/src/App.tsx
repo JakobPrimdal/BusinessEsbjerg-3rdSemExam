@@ -22,6 +22,7 @@ import { ExpiringHolidayPage } from "@/pages/ExpiringHolidayPage";
 import { TransferRequestPage } from "@/pages/TransferRequestPage";
 import { PendingTransferRequestsPage } from "@/pages/PendingTransferRequestsPage";
 import { EmployeeLeavePage } from "@/pages/EmployeeLeavePage";
+import { EmployeeBalancesPage } from "@/pages/EmployeeBalancesPage";
 
 export function App() {
   return (
@@ -101,6 +102,14 @@ export function App() {
                     element={
                         <RequireRole role={UserRole.Accountant}>
                             <ExpiredHolidayPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/ferie/saldi"
+                    element={
+                        <RequireRole role={UserRole.Accountant}>
+                            <EmployeeBalancesPage />
                         </RequireRole>
                     }
                 />
