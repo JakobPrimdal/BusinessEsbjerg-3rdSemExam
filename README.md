@@ -463,14 +463,29 @@ By automation the deployment process, changes merged into `main` branch can be d
 
 ## Environments
 
-| Environment | Where                    | Database                                   | Notes                                                                            |
-|-------------|--------------------------|--------------------------------------------|----------------------------------------------------------------------------------|
-| Development | Each developer's machine | Local SQLite file (`server/API/db.db`)     | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded, `SameSite=Strict` cookie |
-| Test (CI)   | GitHub Actions runners   | Temporary SQLite file per test run         | Secrets from GitHub repository secrets                                           |
-| Production  | Fly.io (arn, Stockholm)  | SQLite on the machine (not persistent yet) | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets   |
+| Environment | Where                    | Database                               | Notes                                                                            |
+|-------------|--------------------------|----------------------------------------|----------------------------------------------------------------------------------|
+| Development | Each developer's machine | Local SQLite file (`server/API/db.db`) | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded, `SameSite=Strict` cookie |
+| Test (CI)   | GitHub Actions runners   | Temporary SQLite file per test run     | Secrets from GitHub repository secrets                                           |
+| Production  | Fly.io (arn, Stockholm)  | PostgreSQL on Render                   | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets   |
 
-* TBA
-* Our testing vs prod environments
+
+### How the database is selected
+- If `ConnectionStrings:Postgres` is set, PostgreSQL is used. This connection string only exists as a Fly.io secret (`ConnectionStrings__Postgres`) and is never stored in the repository or in any appsettings file.
+- Otherwise SQLite is used (`ConnectionStrings:Db`). This is the case for local development, the CI tests and docker-compose.
+- In production, `Database__RequirePostgres=true` is set in `fly.toml`. If the Postgres connection string is missing, the application refuses to start instead of silently falling back to a non-persistent SQLite file on the Fly.io machine.
+
+
+### Testing vs production environments 
+The test environment uses SQLite, while production uses PostgreSQL. This keeps the tests fast, free and independent of any external server, and every test run is isolated because it gets its own temporary database file. 
+
+
+### Secrets per environment
+| Environment | Where the secrets are stored                    |
+|-------------|-------------------------------------------------|
+| Development | .NET user-secrets on each developer's machine   |
+| Test (CI)   | GitHub repository secrets                       |
+| Production  | Fly.io secrets (incl. the database connection)  |
 
 
 ## Database
