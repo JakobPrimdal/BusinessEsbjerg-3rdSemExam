@@ -40,13 +40,9 @@ The project board is organized into seven columns, representing the workflow fro
 6. `Done, Tasks`: Tasks that have successfully passed review and has been merged to the main branch. 
 7. `Done, User Story`: User stories that have been fully implemented, and merged, with all associated tasks completed.
 
-The progression is shown with the board's Insights chart . The purple line shows completed items and the green line shows open items.
+The progression is shown with the board's Insights chart . The purple line shows completed issues throughout the entirety of the project.
 
-Halftime progression:
-At the halfway point we had completed about 58 items, with about 42 still open.
-
-
-The progression towards the end of the project:
+<img width="1579" height="673" alt="Skærmbillede 2026-12-11 kl  10 18 44" src="https://github.com/user-attachments/assets/78c52e6a-41c5-487b-b4a8-27719075b7d2" />
 
 
 ## Project Architecture
@@ -145,7 +141,7 @@ Then, once the PR is approved, it can be merged into the `main` branch and the f
 The CI pipeline also runs automatically on the PR (see 'Continuous Integration' further down), so the tests are run before the change is merged.
 
 ### Branch Protection
-This repo's `main` branch is protected with a rule set that enforces two rules on the `main` branch - with no bypass exception, not even the repo's owner.
+This repo's `main` branch is protected with a rule set that enforces three rules on the `main` branch - with no bypass exception, not even the repo's owner.
 
 1. No one can push or force push directly to the `main` branch
 2. No one can delete the `main` branch
@@ -181,9 +177,9 @@ This repo's `main` branch is protected with a rule set that enforces two rules o
 ## Security: Authorization
 -  Every controller or endpoint has 'Authorize'. The only anonymous endpoints are Login and Logout.
 Role-based access control. 
-Ownership checks in the Service layer. The services decide which records a user can touch. The user id is always read from the token , never from the request, so an employee cannot act on someone else's data by changing an id.
+Ownership checks in the Service layer. The services decide which records a user can touch. The user ID is always read from the token, never from the request, so an employee cannot act on someone else's data by changing an id.
 
-- The admin manages users and rules but does not approve holiday. The accountant approves holiday but cannot create users or change rules. Employees can only act on their own data.
+- The admin manages users and rules but does not approve holiday. The accountant approves holidays but cannot create users or change rules. Employees can only act on their own data.
 The server is the only real gatekeeper. RequireRole in the client only hides pages the user cannot use.
 Accountability. Every state-changing action is written to the activity log with who did it and when.
 
@@ -215,7 +211,7 @@ The API runs on localhost:5194
 
 ### Running the backend in a container with Docker
 
-(The Dockerfile expects `Jwt__Secret`, `Admin_Username`, `Admin__Password`, and `Cors__Origins__0` as an environment variables.)
+(The Dockerfile expects `Jwt__Secret`, `Admin__Username`, `Admin__Password`, and `Cors__Origins__0` as an environment variables.)
 
 1. Build an image of the backend. 
 Use this command:
@@ -326,7 +322,7 @@ All tests are run automatically by a CI pipeline (see 'Continuous Integration' f
 
 ### Testing strategy
 We have used a Test Last (TL) approach throughout the project. A feature was implemented first, and the tests were written afterwards. 
-Sometimes the tests were part of the same pull request as the feature, and sometimes they were added later in a separate pull request .
+Sometimes the tests were part of the same pull request as the feature, and sometimes they were added later in a separate pull request.
 Many requirements were unclear at the start, and our understanding of the Danish holiday rules changed along the way. 
 
 ### What is tested
@@ -336,8 +332,7 @@ Beyond the happy path, the tests deliberately cover:
 * Security properties: the same error message is returned for an unknown user and a wrong password, so attackers cannot discover which usernames exist. 
 * Inactive users cannot log in even with the correct password. The plain-text password is never stored, and the same password gives different hashes because of the random salt. 
 * Error handling: each custom exception type is mapped to the correct status code, and unexpected exceptions return a generic message, so internal details are not leaked.
-* Holiday rules: boundary dates such as 31 August vs 1 September (holiday year change) and
-  January → December of the previous year, and part-time employees earning a proportional share.
+* Holiday rules: boundary dates such as 31 August vs 1 September (holiday year change) and January → December of the previous year, and part-time employees earning a proportional share.
 
 ### Techniques
 Tests follow the method_scenario_expectedResult naming convention, so a failing test name explains what broke. Data-driven tests ([Theory] with [InlineData] or [MemberData]) cover many input combinations without duplicating test code. 
@@ -388,7 +383,7 @@ Because the API tests share files and environment variables, test parallelizatio
 These tests create a service directly, but connect it to a real SQLite database with the real tables, rule sets and activity log, together with a fixed clock so that the current date is always the same.
 They are not run through HTTP, which makes them faster and lets them focus on business rules that depend on stored data.
 
-To run the unit tests use this command, from the root of the project:
+To run the integration tests use this command, from the root of the project:
 
 ```bash
 dotnet test server/IntegrationTests/IntegrationTests.csproj
@@ -452,7 +447,7 @@ Because the pipeline runs on pull requests, a change that breaks an existing tes
 ## Continuous Deployment (CD)
 This project uses GitHub Actions to automate the deployment of both the frontend and backend of this project.
 
-The automation is done via a separate workflow (deployment.ymml) when the CI workflow completes successfully following a push to main.
+The automation is done via a separate workflow (deployment.yml) when the CI workflow completes successfully following a push to main.
 
 The deployment workflow contains two steps:
 1. Backend deployment: The backend is deployed to Fly.io first. It uses the backend Dockerfile and its Fly.io configuration (fly.toml)
