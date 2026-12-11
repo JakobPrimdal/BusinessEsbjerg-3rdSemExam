@@ -18,6 +18,7 @@ import {
     type RuleSet,
     type RuleSetForm,
 } from "@/holiday/ruleset";
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -118,13 +119,11 @@ export function CreateRuleSetPage() {
                 <CardContent className="grid gap-4">
                     <div className="grid gap-2">
                         <Label htmlFor="valid-from">Gyldig fra</Label>
-                        <Input
+                        <DatePicker
                             id="valid-from"
-                            type="date"
                             className="max-w-xs"
                             value={form.validFrom}
-                            onChange={e => setForm(f => ({ ...f, validFrom: e.target.value }))}
-                            required
+                            onChange={v => setForm(f => ({ ...f, validFrom: v }))}
                         />
                         {latestActiveFrom && (
                             <p className="text-sm text-muted-foreground">
@@ -264,7 +263,7 @@ export function CreateRuleSetPage() {
             )}
 
             <div className="flex gap-3">
-                <Button type="submit" disabled={busy}>
+                <Button type="submit" disabled={busy || !form.validFrom}>
                     {busy ? "Opretter…" : "Opret regelsæt"}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => navigate("/admin/regler")}>

@@ -5,10 +5,10 @@ import { api } from "@/api/client";
 import { adminErrorMessage } from "@/admin/users";
 import { formatDate, formatHours } from "@/holiday/balance";
 import { PageAlerts } from "@/components/PageAlerts"; 
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -93,12 +93,11 @@ export function EmployeeLeavePage() {
 
                     <div className="grid gap-2">
                         <Label htmlFor="last-working-day">Sidste arbejdsdag</Label>
-                        <Input
+                        <DatePicker
                             id="last-working-day"
-                            type="date"
                             min={today}
                             value={lastWorkingDay}
-                            onChange={e => { setLastWorkingDay(e.target.value); setConfirming(false); }}
+                            onChange={v => { setLastWorkingDay(v); setConfirming(false); }}
                         />
                     </div>
 

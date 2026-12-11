@@ -5,10 +5,10 @@ import { errorMessage } from "@/api/errors";
 import { WEEK_6, WEEKS_1_5, formatDate, formatHours, todayIso, typeLabel } from "@/holiday/balance";
 import { submitLabel, warningsOf } from "@/holiday/warnings";
 import { RuleWarnings } from "@/components/RuleWarnings";
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -75,25 +75,11 @@ export function RequestHolidayPage() {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
                             <Label htmlFor="start-date">Fra</Label>
-                            <Input
-                                id="start-date"
-                                type="date"
-                                min={today}
-                                value={startDate}
-                                onChange={e => setStartDate(e.target.value)}
-                                required
-                            />
+                            <DatePicker id="start-date" min={today} value={startDate} onChange={setStartDate} />
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="end-date">Til og med</Label>
-                            <Input
-                                id="end-date"
-                                type="date"
-                                min={startDate || today}
-                                value={endDate}
-                                onChange={e => setEndDate(e.target.value)}
-                                required
-                            />
+                            <DatePicker id="end-date" min={startDate || today} value={endDate} onChange={setEndDate} />
                         </div>
                     </div>
 
