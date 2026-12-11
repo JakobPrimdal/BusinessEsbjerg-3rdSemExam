@@ -141,6 +141,9 @@ export interface HolidayAccountDTO {
   /** @format decimal */
   balanceHours?: number;
   months?: MonthlyHolidayDTO[];
+  /** @format int32 */
+  daysUntilExpiry?: number;
+  expiresSoon?: boolean;
 }
 
 export interface MonthlyHolidayDTO {
