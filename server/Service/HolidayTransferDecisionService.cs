@@ -7,7 +7,7 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayTransferDecisionService(HolidayDb db, HolidayTransferService transferService, TimeProvider clock, IActivityLogService activityLog)
+public class HolidayTransferDecisionService(HolidayDb db, IHolidayTransferService transferService, TimeProvider clock, IActivityLogService activityLog) : IHolidayTransferDecisionService
 {
     private const int MaxReasonLength = 500;
     private const string TransferOutType = "transfer_out";

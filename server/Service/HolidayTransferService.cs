@@ -7,7 +7,7 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog)
+public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog) : IHolidayTransferService
 {
     public HolidayTransferRequestDTO CreateTransferRequest(string userId, CreateHolidayTransferRequestDTO dto)
     {

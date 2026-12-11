@@ -2,13 +2,13 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.AspNetCore.Mvc;
-using Service;
 using Service.DTOs;
+using Service.Interfaces;
 
 namespace Api.Controllers;
 
 [Authorize]
-public class ClosedDayController(ClosedDayService service) : ControllerBase
+public class ClosedDayController(IClosedDayService service) : ControllerBase
 {
     [HttpGet("closedday/" + nameof(GetClosedDays))]
     public ActionResult<List<ClosedDayResponseDTO>> GetClosedDays()
