@@ -163,28 +163,17 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Create DB + tables
+// Create DB + tables and reference data
 using (var scope = app.Services.CreateScope())
 {
-    var loginDb = scope.ServiceProvider.GetRequiredService<LoginDb>();
-    DbInitializer.LoginDbInitialize(loginDb);
-    
-    var holidayDb = scope.ServiceProvider.GetRequiredService<HolidayDb>();
-    DbInitializer.HolidayRuleSetDbInitialize(holidayDb, scope.ServiceProvider.GetRequiredService<TimeProvider>());
-    DbInitializer.HolidayDbInitialize(holidayDb, scope.ServiceProvider.GetRequiredService<TimeProvider>());
-    
-    // Seed initial admin user
+    DbInitializer.Initialize(
+        scope.ServiceProvider.GetRequiredService<LoginDb>(),
+        scope.ServiceProvider.GetRequiredService<HolidayDb>(),
+        scope.ServiceProvider.GetRequiredService<TimeProvider>());
+
     var adminSeeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();
     await adminSeeder.SeedAsync();
-    
-    
-    holidayDb.CreateTable<WorkHour>(tableOptions: TableOptions.CreateIfNotExists);
-    holidayDb.CreateTable<HolidayAccount>(tableOptions: TableOptions.CreateIfNotExists);
-    holidayDb.CreateTable<HolidayTransaction>(tableOptions: TableOptions.CreateIfNotExists);
-    holidayDb.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
-    holidayDb.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
-    holidayDb.CreateTable<ActivityLog>(tableOptions: TableOptions.CreateIfNotExists);
-    
+
     // Development only: demo employee with holiday data (login: employee / password).
     // Never runs in production, so these credentials are not in the cloud database.
     if (app.Environment.IsDevelopment())

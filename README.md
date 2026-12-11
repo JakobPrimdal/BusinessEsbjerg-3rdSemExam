@@ -538,6 +538,7 @@ This helps keep data access efficient and supports the application's ability to 
 
 ## Future improvements
 * To implement a public Danish holiday api from which the backend would be able to retrieve Danish holidays.
+* To break up `HolidayDb` into more responsibilities similar to what we have done with `LoginDb`. The services currently query `HolidayDb` directly with LINQ, so they depend on a concrete class in the Infrastructure layer. With more time, we would introduce repositories with interfaces (e.g. `IHolidayRequestRepository` with methods like `GetPending()`), as we already did for `LoginDb` with `ILoginDb`.
 
 
 ## AI Disclosure
