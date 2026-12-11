@@ -183,11 +183,11 @@ Ownership checks in the Service layer. The services decide which records a user 
 The server is the only real gatekeeper. RequireRole in the client only hides pages the user cannot use.
 Accountability. Every state-changing action is written to the activity log with who did it and when.
 
-| Role                          | Who                         | Purpose                                                   |
-|-------------------------------|-----------------------------|-----------------------------------------------------------|
-| **User (Medarbejder)**        | Employees                   | Use and request their own holiday                         |
-| **Accountant (Ferieansvarlig) | The person handling holiday | Approve/deny requests, follow balances, manage work hours |
-| **Admin (Administrator)**     | System owner                | Users, roles, rule sets, closed days, activity log        |
+| Role                            | Who                         | Purpose                                                   |
+|---------------------------------|-----------------------------|-----------------------------------------------------------|
+| **User (Medarbejder)**          | Employees                   | Use and request their own holiday                         |
+| **Accountant (Ferieansvarlig)** | The person handling holiday | Approve/deny requests, follow balances, manage work hours |
+| **Admin (Administrator)**       | System owner                | Users, roles, rule sets, closed days, activity log        |
 
 ## Running backend locally
 

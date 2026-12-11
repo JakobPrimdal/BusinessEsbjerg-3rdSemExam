@@ -3,12 +3,12 @@ using Infrastructure.Entities.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
-using Service;
 using Service.DTOs;
+using Service.Interfaces;
 
 namespace Api.Controllers;
 
-public class HolidayTransferController(HolidayTransferService transferService, HolidayTransferDecisionService decisionService) : ControllerBase
+public class HolidayTransferController(IHolidayTransferService transferService, IHolidayTransferDecisionService decisionService) : ControllerBase
 {
     private const string Employee = nameof(UserRole.User);
 

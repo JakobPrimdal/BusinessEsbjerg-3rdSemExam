@@ -9,7 +9,7 @@ namespace Service;
 
 public class HolidayRequestService(HolidayDb db, 
     IHolidayService holidayService,
-    ClosedDayService closedDayService, 
+    IClosedDayService closedDayService, 
     IActivityLogService activityLog, 
     TimeProvider clock) : IHolidayRequestService{
     // Errors block the request: it can not be sent or approved

@@ -52,12 +52,11 @@ var holidayDbOptions = new DataOptions<HolidayDb>(options);
 builder.Services.AddScoped<HolidayDb>(_ => new HolidayDb(holidayDbOptions));
 
 builder.Services.AddScoped<IHolidayService, HolidayService>();
-builder.Services.AddScoped<AuthService>();
 
-builder.Services.AddScoped<HolidayTransferService>();
-builder.Services.AddScoped<HolidayTransferDecisionService>();
+builder.Services.AddScoped<IHolidayTransferService, HolidayTransferService>();
+builder.Services.AddScoped<IHolidayTransferDecisionService, HolidayTransferDecisionService>();
 
-builder.Services.AddScoped<ClosedDayService>();
+builder.Services.AddScoped<IClosedDayService, ClosedDayService>();
 
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -99,7 +98,6 @@ builder.Services.AddProblemDetails();
 // JWT
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()!;
 builder.Services.AddSingleton(jwt);
-builder.Services.AddSingleton<TokenService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>

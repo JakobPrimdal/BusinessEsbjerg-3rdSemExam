@@ -15,7 +15,7 @@ public class DemoDataSeeder(
     ILoginDb loginDb,
     IPasswordHasher passwordHasher,
     IHolidayService holidayService,
-    HolidayTransferService holidayTransferService,
+    IHolidayTransferService holidayTransferService,
     HolidayDb holidayDb,
     IConfiguration configuration,
     TimeProvider clock,
