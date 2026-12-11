@@ -318,6 +318,28 @@ export interface ExpiringHolidayDTO {
   daysLeft?: number;
 }
 
+export interface BalanceOverviewDTO {
+  /** @format int32 */
+  year?: number;
+  years?: number[];
+  employees?: EmployeeBalanceDTO[];
+}
+
+export interface EmployeeBalanceDTO {
+  userId?: string;
+  username?: string;
+  isActive?: boolean;
+  weeks1To5?: HolidayLedgerDTO;
+  week6?: HolidayLedgerDTO;
+}
+
+export interface HolidayLedgerDTO {
+  /** @format decimal */
+  earnedHours?: number;
+  /** @format decimal */
+  hoursLeft?: number;
+}
+
 export interface HolidayRuleSetResponseDTO {
   /** @format guid */
   id?: string;
@@ -1391,6 +1413,30 @@ export class Api<
       this.request<ExpiringHolidayDTO[], any>({
         path: `/holiday/GetExpiringHoliday`,
         method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayGetBalanceOverview
+     * @request GET:/holiday/GetBalanceOverview
+     * @secure
+     */
+    holidayGetBalanceOverview: (
+      query?: {
+        /** @format int32 */
+        year?: number | null;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<BalanceOverviewDTO, any>({
+        path: `/holiday/GetBalanceOverview`,
+        method: "GET",
+        query: query,
         secure: true,
         format: "json",
         ...params,

@@ -100,6 +100,11 @@ public class HolidayController(
     public List<ExpiringHolidayDTO> GetExpiringHoliday()
         => holidayService.GetExpiringHoliday();
     
+    [Authorize(Roles = "Accountant")]
+    [HttpGet("holiday/" + nameof(GetBalanceOverview))]
+    public BalanceOverviewDTO GetBalanceOverview([FromQuery] int? year)
+        => holidayService.GetBalanceOverview(year);
+
     private string CurrentUserId()
         => HttpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
 }

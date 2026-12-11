@@ -52,6 +52,11 @@ export function Header() {
                                 Overførsler
                             </NavLink>
                         )}
+                        {isAccountant && (
+                            <NavLink to="/ferie/saldi" className={navClass}>
+                                Saldi
+                            </NavLink>
+                        )}
 
                         <NavLink to="/lukkedage" className={navClass}>
                             Lukkedage
