@@ -454,27 +454,33 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             .Select(x => new ExpiredHolidayDTO(x.Username, x.HolidayType, x.UsageStart, x.UsageEnd, -x.Hours))
             .ToList();
 
+    // Holiday "expires soon" when the account is open, still has hours and must be used within ExpiryWarningMonths.
+    // Both the accountant's list and the employee's own balance use this rule, so they always agree.
+    public static bool ExpiresSoon(string status, DateOnly usageEnd, decimal hoursLeft, DateOnly today)
+        => status == "open" && hoursLeft > 0 && usageEnd >= today && usageEnd <= today.AddMonths(ExpiryWarningMonths);
+
+    // Hours left on one account today. Adjustment lines dated in the future (a later schedule change) do not count yet.
+    private static decimal HoursLeft(IEnumerable<HolidayTransaction> lines, DateOnly today)
+        => lines.Where(t => t.Type != AdjustmentType || t.TransactionDate <= today).Sum(t => t.Hours);
+
     public List<ExpiringHolidayDTO> GetExpiringHoliday()
     {
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         var warnUntil = today.AddMonths(ExpiryWarningMonths);
 
+        // Only fetch the accounts that can match, ExpiresSoon makes the final decision
         var accounts = (from a in db.HolidayAccounts
                 join u in db.Users on a.UserId equals u.UserId
                 where a.Status == "open" && a.UsageEnd >= today && a.UsageEnd <= warnUntil
-                select new { a.Id, u.Username, a.HolidayType, a.UsageEnd })
+                select new { a.Id, a.Status, u.Username, a.HolidayType, a.UsageEnd })
             .ToList();
 
         var result = new List<ExpiringHolidayDTO>();
         foreach (var account in accounts)
         {
-            var hoursLeft = db.HolidayTransactions
-                .Where(t => t.HolidayAccountId == account.Id)
-                .Select(t => t.Hours)
-                .ToList()
-                .Sum();
+            var hoursLeft = HoursLeft(db.HolidayTransactions.Where(t => t.HolidayAccountId == account.Id).ToList(), today);
 
-            if (hoursLeft > 0)
+            if (ExpiresSoon(account.Status, account.UsageEnd, hoursLeft, today))
             {
                 var daysLeft = account.UsageEnd.DayNumber - today.DayNumber;
                 result.Add(new ExpiringHolidayDTO(account.Username, account.HolidayType, account.UsageEnd, hoursLeft, daysLeft));
@@ -508,12 +514,16 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
                 .Select(t => new MonthlyHolidayDTO(t.PeriodMonth!.Value, t.Hours, t.WeeklyHoursUsed))
                 .ToList();
 
+            var hoursLeft = HoursLeft(mine, today);
+
             return new HolidayAccountDTO(
                 a.Id, a.HolidayType,
                 a.EarningStart, a.EarningEnd, a.UsageStart, a.UsageEnd, a.TransferDeadline,
                 a.Status,
-                BalanceHours: mine.Where(t => t.Type != AdjustmentType || t.TransactionDate <= today).Sum(t => t.Hours),
-                Months: months);
+                BalanceHours: hoursLeft,
+                Months: months,
+                DaysUntilExpiry: a.UsageEnd.DayNumber - today.DayNumber,
+                ExpiresSoon: ExpiresSoon(a.Status, a.UsageEnd, hoursLeft, today));
         }).ToList();
 
         decimal Open(string type) =>
