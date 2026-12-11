@@ -32,6 +32,23 @@ public record ExpiredHolidayDTO(
     DateOnly UsageEnd,
     decimal Hours);
     
+// The accountant's overview of all employees' balances for one holiday year
+public record BalanceOverviewDTO(
+    int Year,                 // the chosen holiday year, by the year its earning starts (2025 = 2025/26)
+    List<int> Years,          // the years that can be picked, newest first
+    List<EmployeeBalanceDTO> Employees);
+
+public record EmployeeBalanceDTO(
+    string UserId,
+    string Username,
+    bool IsActive,
+    HolidayLedgerDTO Weeks1To5,
+    HolidayLedgerDTO Week6);
+
+public record HolidayLedgerDTO(
+    decimal EarnedHours,      // earned so far in the year
+    decimal HoursLeft);       // what is left today: approved holiday, expiry and transfers are subtracted
+
 public record ExpiringHolidayDTO(
     string Username,
     string HolidayType,

@@ -490,6 +490,57 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         return result.OrderBy(r => r.Deadline).ToList(); // the nearest deadline first
     }
 
+    // One row per employee with both ledgers for one holiday year.
+    // The year is the year the earning starts: 2025 = weeks 1-5 earned from 1 September 2025 and the 6th week earned in 2025.
+    // Without a year the current holiday year is used.
+    public BalanceOverviewDTO GetBalanceOverview(int? year = null)
+    {
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var chosen = year ?? HolidayYearStart(today).Year;
+
+        var years = db.HolidayAccounts
+            .Select(a => a.EarningStart)
+            .Distinct()
+            .ToList()
+            .Select(d => d.Year)
+            .Append(chosen)
+            .Distinct()
+            .OrderByDescending(y => y)
+            .ToList();
+
+        var firstDay = new DateOnly(chosen, 1, 1);
+        var lastDay = new DateOnly(chosen, 12, 31);
+        var accounts = db.HolidayAccounts
+            .Where(a => a.EarningStart >= firstDay && a.EarningStart <= lastDay)
+            .ToList();
+
+        var accountIds = accounts.Select(a => a.Id).ToList();
+        var lines = db.HolidayTransactions
+            .Where(t => accountIds.Contains(t.HolidayAccountId))
+            .ToList();
+
+        HolidayLedgerDTO Ledger(string userId, string holidayType)
+        {
+            var ids = accounts.Where(a => a.UserId == userId && a.HolidayType == holidayType).Select(a => a.Id).ToList();
+            var mine = lines.Where(t => ids.Contains(t.HolidayAccountId)).ToList();
+            return new HolidayLedgerDTO(
+                EarnedHours: mine.Where(t => t.Type == EarnedType).Sum(t => t.Hours),
+                HoursLeft: HoursLeft(mine, today));
+        }
+
+        var employees = db.Users
+            .Where(u => u.Role == UserRole.User)
+            .OrderBy(u => u.Username)
+            .ToList()
+            .Select(u => new EmployeeBalanceDTO(
+                u.UserId, u.Username, u.IsActive,
+                Ledger(u.UserId, Weeks1To5),
+                Ledger(u.UserId, Week6)))
+            .ToList();
+
+        return new BalanceOverviewDTO(chosen, years, employees);
+    }
+
     public HolidayBalanceDTO GetBalance(string userId)
     {
         EnsureUserExists(userId);

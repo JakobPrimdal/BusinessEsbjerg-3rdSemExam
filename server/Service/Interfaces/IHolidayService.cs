@@ -23,6 +23,8 @@ public interface IHolidayService
 
     public List<ExpiringHolidayDTO> GetExpiringHoliday();
 
+    public BalanceOverviewDTO GetBalanceOverview(int? year = null);
+
     public HolidayBalanceDTO GetBalance(string userId);
 
     public WorkHour ChangeWorkHours(CreateWorkHourDTO dto, string? createdBy = null);
