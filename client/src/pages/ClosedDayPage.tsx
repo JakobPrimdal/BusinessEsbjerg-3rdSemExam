@@ -5,6 +5,7 @@ import { api } from "@/api/client";
 import { closedDayErrorMessage } from "@/api/errors";
 import { useAuth } from "@/auth/AuthContext";
 import { formatDate } from "@/holiday/balance";
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -191,13 +192,7 @@ export function ClosedDaysPage() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="closed-date">Dato</Label>
-                                <Input
-                                    id="closed-date"
-                                    type="date"
-                                    value={date}
-                                    onChange={e => setDate(e.target.value)}
-                                    required
-                                />
+                                <DatePicker id="closed-date" value={date} onChange={setDate} />
                             </div>
 
                             <div className="flex items-end gap-2 pb-2">
@@ -214,18 +209,17 @@ export function ClosedDaysPage() {
                             {isRecurring && (
                                 <div className="grid gap-2">
                                     <Label htmlFor="closed-until">Gentages til og med (valgfri)</Label>
-                                    <Input
+                                    <DatePicker
                                         id="closed-until"
-                                        type="date"
                                         min={date || undefined}
                                         value={recurringUntil}
-                                        onChange={e => setRecurringUntil(e.target.value)}
+                                        onChange={setRecurringUntil}
                                     />
                                 </div>
                             )}
 
                             <div className="flex gap-2 sm:col-span-2">
-                                <Button type="submit" disabled={busy}>
+                                <Button type="submit" disabled={busy || !date}>
                                     {!editingId && <Plus />}
                                     {busy ? "Gemmer..." : editingId ? "Gem ændringer" : "Opret lukkedag"}
                                 </Button>

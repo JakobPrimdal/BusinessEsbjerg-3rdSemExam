@@ -16,11 +16,11 @@ import {
     type RuleSet,
     type RuleSetStatus,
 } from "@/holiday/ruleset";
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -167,7 +167,7 @@ export function RuleSetsPage() {
                     <form onSubmit={onLookup} className="flex flex-wrap items-end gap-3">
                         <div className="grid gap-2">
                             <Label htmlFor="lookup-date">Dato</Label>
-                            <Input id="lookup-date" type="date" value={lookupDate} onChange={e => setLookupDate(e.target.value)} />
+                            <DatePicker id="lookup-date" value={lookupDate} onChange={setLookupDate} className="w-56" />
                         </div>
                         <Button type="submit" variant="outline">
                             Slå op

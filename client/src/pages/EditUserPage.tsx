@@ -19,6 +19,7 @@ import {
     validateTimes,
     weeklyHoursOf,
 } from "@/admin/users";
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -275,13 +276,12 @@ function HoursSection({ userId, rows, onSaved }: SectionProps & { userId: string
                     <div className="flex flex-wrap items-end gap-3">
                         <div className="grid gap-2">
                             <Label htmlFor="hours-from">Gælder fra{rows.length > 0 ? " (en mandag)" : ""}</Label>
-                            <Input
+                            <DatePicker
                                 id="hours-from"
-                                type="date"
+                                className="w-56"
                                 value={validFrom}
-                                onChange={e => setValidFrom(e.target.value)}
+                                onChange={setValidFrom}
                                 min={rows.length > 0 ? today : undefined}
-                                required
                             />
                         </div>
                         <Button type="submit" disabled={busy || !validFrom}>

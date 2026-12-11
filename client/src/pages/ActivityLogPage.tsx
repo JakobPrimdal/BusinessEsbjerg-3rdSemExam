@@ -11,11 +11,11 @@ import {
     isValidRange,
     pageRange,
 } from "@/activity/activityLog";
+import { DatePicker } from "@/components/DatePicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -123,11 +123,11 @@ export function ActivityLogPage() {
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="log-from">Fra</Label>
-                        <Input id="log-from" type="date" value={fromDate} onChange={e => changeFrom(e.target.value)} />
+                        <DatePicker id="log-from" value={fromDate} onChange={changeFrom} className="w-44" />
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="log-to">Til</Label>
-                        <Input id="log-to" type="date" value={toDate} onChange={e => changeTo(e.target.value)} />
+                        <DatePicker id="log-to" value={toDate} min={fromDate || undefined} onChange={changeTo} className="w-44" />
                     </div>
                     <Button variant="outline" onClick={resetFilters} disabled={!hasFilters}>
                         Nulstil
