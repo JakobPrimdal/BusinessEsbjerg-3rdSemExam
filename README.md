@@ -462,11 +462,14 @@ By automation the deployment process, changes merged into `main` branch can be d
 
 
 ## Environments
-| Environment | Where | Database | Notes |
-|-------------|--------|----------|-------|
-| Development | Each developer's machine | Local SQLite file (`server/API/db.db`) | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded, `SameSite=Strict` cookie |
-| Test (CI) | GitHub Actions runners | Temporary SQLite file per test run | Secrets from GitHub repository secrets |
-| Production | Fly.io (arn, Stockholm) | SQLite on the machine (not persistent yet) | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets |* TBA
+
+| Environment | Where                    | Database                                   | Notes                                                                            |
+|-------------|--------------------------|--------------------------------------------|----------------------------------------------------------------------------------|
+| Development | Each developer's machine | Local SQLite file (`server/API/db.db`)     | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded, `SameSite=Strict` cookie |
+| Test (CI)   | GitHub Actions runners   | Temporary SQLite file per test run         | Secrets from GitHub repository secrets                                           |
+| Production  | Fly.io (arn, Stockholm)  | SQLite on the machine (not persistent yet) | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets   |
+
+* TBA
 * Our testing vs prod environments
 
 
