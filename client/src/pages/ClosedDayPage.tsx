@@ -136,7 +136,7 @@ export function ClosedDaysPage() {
                 <h1 className="text-2xl font-semibold">Lukkedage</h1>
                 <p className="text-muted-foreground">
                     Helligdage og firmalukkedage koster ikke ferie, hvis de ligger i en ferieanmodning. Ændringer gælder
-                    kun nye anmodninger – allerede oprettede anmodninger bliver ikke genberegnet.
+                    kun nye anmodninger - allerede oprettede anmodninger bliver ikke genberegnet.
                 </p>
             </div>
 

@@ -208,7 +208,7 @@ export function TransferRequestPage() {
                                     const account = accounts?.find(a => a.id === r.sourceHolidayAccountId);
                                     return (
                                         <TableRow key={r.id}>
-                                            <TableCell className="font-medium">{account ? accountLabel(account) : "–"}</TableCell>
+                                            <TableCell className="font-medium">{account ? accountLabel(account) : "-"}</TableCell>
                                             <TableCell className="text-right">{formatHours(r.hours ?? 0)}</TableCell>
                                             <TableCell>{formatDate(r.agreementDate)}</TableCell>
                                             <TableCell>

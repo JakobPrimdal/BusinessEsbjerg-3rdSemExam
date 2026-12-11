@@ -221,7 +221,7 @@ export function RuleSetsPage() {
                                 <TableRow>
                                     <TableHead>Gyldig fra</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Sats uge 1–5</TableHead>
+                                    <TableHead className="text-right">Sats uge 1-5</TableHead>
                                     <TableHead className="text-right">Sats uge 6</TableHead>
                                     <TableHead>Oprettet</TableHead>
                                     <TableHead className="text-right">Aktiv</TableHead>
@@ -334,7 +334,7 @@ function RuleSetDetails({ rs }: { rs: RuleSet }) {
     return (
         <div className="grid gap-6 text-sm sm:grid-cols-2">
             <DetailGroup title="Optjeningssatser">
-                <DetailRow label="Uge 1–5" value={`${formatNumber(rs.weeks1To5EarningRate)} dage pr. måned`} />
+                <DetailRow label="Uge 1-5" value={`${formatNumber(rs.weeks1To5EarningRate)} dage pr. måned`} />
                 <DetailRow label="Uge 6" value={`${formatNumber(rs.week6EarningRate)} timer pr. måned`} />
             </DetailGroup>
 

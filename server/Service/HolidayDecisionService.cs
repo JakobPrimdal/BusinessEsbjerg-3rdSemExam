@@ -83,7 +83,7 @@ public class HolidayDecisionService(
         transaction.Commit();
 
         activityLog.Log(accountantId, ActivityLogActions.HolidayApproved,
-            $"Godkendte ferie for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
+            $"Godkendte ferie for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}-{request.EndDate:dd.MM.yyyy}");
         
         return result;
     }
@@ -97,7 +97,7 @@ public class HolidayDecisionService(
         var result = Decide(request, HolidayRequestStatus.Denied, accountantId, validReason);
         
         activityLog.Log(accountantId, ActivityLogActions.HolidayDenied,
-            $"Afviste ferie for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}. Begrundelse: {validReason}");
+            $"Afviste ferie for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}-{request.EndDate:dd.MM.yyyy}. Begrundelse: {validReason}");
 
         return result;
     }

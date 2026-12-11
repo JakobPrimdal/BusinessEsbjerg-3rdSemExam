@@ -183,7 +183,7 @@ public class HolidayRequestService(HolidayDb db,
         };
         db.Insert(request);
         activityLog.Log(userId, ActivityLogActions.HolidayRequested,
-            $"Anmodede om ferie {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy} ({request.Hours:0.##} timer)");
+            $"Anmodede om ferie {request.StartDate:dd.MM.yyyy}-{request.EndDate:dd.MM.yyyy} ({request.Hours:0.##} timer)");
 
         return new HolidayRequestDTO(
             request.Id,

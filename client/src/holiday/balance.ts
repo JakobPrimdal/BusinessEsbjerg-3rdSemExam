@@ -83,18 +83,18 @@ function parseIso(iso: string): Date {
 
 // "2027-05-01" -> "1. maj 2027"
 export function formatDate(iso?: string | null): string {
-  if (!iso) return "–";
+  if (!iso) return "-";
   return parseIso(iso).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" });
 }
 
 // "2026-01-01" -> "januar 2026"
 export function formatMonth(iso?: string | null): string {
-  if (!iso) return "–";
+  if (!iso) return "-";
   return parseIso(iso).toLocaleDateString("da-DK", { month: "long", year: "numeric" });
 }
 
 export function typeLabel(holidayType?: string): string {
-  return holidayType === WEEK_6 ? "6. ferieuge" : "Ferie (uge 1–5)";
+  return holidayType === WEEK_6 ? "6. ferieuge" : "Ferie (uge 1-5)";
 }
 
 // weeks_1_5 earned Sep 2025 - Aug 2026 -> "Ferieår 2025/26"; week_6 earned 2026 -> "Optjent i 2026"

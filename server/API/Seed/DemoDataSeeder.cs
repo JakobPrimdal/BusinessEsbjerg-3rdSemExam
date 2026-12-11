@@ -91,7 +91,7 @@ public class DemoDataSeeder(
         Add(admin, 20, ActivityLogActions.UserCreated, $"Oprettede brugeren {employee.Username} (Medarbejder)");
         Add(admin, 20, ActivityLogActions.WorkHoursAdded, $"Registrerede arbejdstid for {employee.Username}: 37 timer/uge fra 01.09.2025");
         Add(null, 14, ActivityLogActions.MonthlyHolidayAdded, "Månedlig ferie optjent for 1 bruger");
-        Add(employee, 6, ActivityLogActions.HolidayRequested, "Anmodede om ferie 22.12.2026–31.12.2026 (uge 1–5)");
+        Add(employee, 6, ActivityLogActions.HolidayRequested, "Anmodede om ferie 22.12.2026-31.12.2026 (uge 1-5)");
         Add(admin, 3, ActivityLogActions.RuleSetCreated, "Oprettede regelsæt gældende fra 01.09.2027");
         Add(admin, 1, ActivityLogActions.RuleSetToggled, "Deaktiverede regelsæt gældende fra 01.09.2027");
 

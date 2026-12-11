@@ -429,7 +429,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
                     CreatedAt = clock.GetUtcNow().UtcDateTime
                 });
 
-                activityLog.Log(null, ActivityLogActions.HolidayExpired, $"{hoursLeft:0.##} timer udløbet for {UsernameOf(account.UserId)} ({account.UsageStart:dd.MM.yyyy}–{account.UsageEnd:dd.MM.yyyy})");
+                activityLog.Log(null, ActivityLogActions.HolidayExpired, $"{hoursLeft:0.##} timer udløbet for {UsernameOf(account.UserId)} ({account.UsageStart:dd.MM.yyyy}-{account.UsageEnd:dd.MM.yyyy})");
             }
 
             db.HolidayAccounts

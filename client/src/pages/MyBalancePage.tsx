@@ -121,7 +121,7 @@ function SummaryCard({
   return (
     <Card>
       <CardHeader>
-        <CardDescription>{title} – kan bruges nu</CardDescription>
+        <CardDescription>{title} - kan bruges nu</CardDescription>
         <CardTitle className="text-3xl">{formatHours(summary.availableHours)}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-1 text-sm text-muted-foreground">
@@ -166,7 +166,7 @@ function AccountCard({ account, today }: { account: HolidayAccountDTO; today: st
           {typeLabel(account.holidayType)} · {periodLabel(account)}
         </CardTitle>
         <CardDescription>
-          Optjenes {formatDate(account.earningStart)} – {formatDate(account.earningEnd)}
+          Optjenes {formatDate(account.earningStart)} - {formatDate(account.earningEnd)}
         </CardDescription>
         <CardAction>
           <UsageBadge account={account} today={today} />
@@ -180,7 +180,7 @@ function AccountCard({ account, today }: { account: HolidayAccountDTO; today: st
           </dd>
           <dt className="text-muted-foreground">Kan holdes</dt>
           <dd>
-            {formatDate(account.usageStart)} – {formatDate(account.usageEnd)}
+            {formatDate(account.usageStart)} - {formatDate(account.usageEnd)}
           </dd>
           <dt className="text-muted-foreground">Frist</dt>
           <dd className="flex flex-wrap items-center gap-2">

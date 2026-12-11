@@ -11,8 +11,8 @@ test.describe("Holiday balance (employee)", () => {
         await expect(page.getByText("Henter saldo")).toBeHidden();
         await expect(page.getByText("Du har ikke optjent ferie endnu")).toHaveCount(0);
 
-        await expect(page.getByText("Ferie (uge 1–5) – kan bruges nu")).toBeVisible();
-        await expect(page.getByText("6. ferieuge – kan bruges nu")).toBeVisible();
+        await expect(page.getByText("Ferie (uge 1-5) - kan bruges nu")).toBeVisible();
+        await expect(page.getByText("6. ferieuge - kan bruges nu")).toBeVisible();
         await expect(page.getByRole("heading", { name: "Feriekonti" })).toBeVisible();
     });
 

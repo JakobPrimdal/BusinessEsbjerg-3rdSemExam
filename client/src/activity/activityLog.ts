@@ -72,7 +72,7 @@ export function buildLogQuery(userId: string, from: string, to: string, page: nu
     };
 }
 
-// "1–50" of a total, for "Viser 1–50 af 123"
+// "1-50" of a total, for "Viser 1-50 af 123"
 export function pageRange(page: number, pageSize: number, total: number): { first: number; last: number } {
     if (total === 0) return { first: 0, last: 0 };
     return { first: (page - 1) * pageSize + 1, last: Math.min(page * pageSize, total) };

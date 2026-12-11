@@ -37,7 +37,7 @@ const ruleSetDanish: Record<string, string> = {
   "No HolidayRuleSets exists.": "Der findes ingen regelsæt endnu",
   "No date was specified.": "Vælg en dato",
   "RuleSet for the specified date doesn't exist.": "Der findes intet aktivt regelsæt for den dato",
-  "Weeks 1-5 earning rate cannot be negative.": "Optjeningssatsen for uge 1–5 må ikke være negativ",
+  "Weeks 1-5 earning rate cannot be negative.": "Optjeningssatsen for uge 1-5 må ikke være negativ",
   "Week 6 earning rate cannot be negative.": "Optjeningssatsen for uge 6 må ikke være negativ",
   "Maximum transfer days must be between 0 and 5.": "Maks. overførselsdage skal være mellem 0 og 5",
   "Sick waiting days cannot be negative.": "Sygedage uden erstatningsferie må ikke være negative",
@@ -46,13 +46,13 @@ const ruleSetDanish: Record<string, string> = {
 };
 
 const ruleSetNames: Record<string, string> = {
-  "Weeks 1-5 earning period": "Uge 1–5 optjeningsperiode",
+  "Weeks 1-5 earning period": "Uge 1-5 optjeningsperiode",
   "Week 6 earning period": "Uge 6 optjeningsperiode",
-  "Weeks 1-5 usage period": "Uge 1–5 brugsperiode",
+  "Weeks 1-5 usage period": "Uge 1-5 brugsperiode",
   "Week 6 usage period": "Uge 6 brugsperiode",
   "Main holiday start": "Hovedferie start",
   "Main holiday end": "Hovedferie slut",
-  "Weeks 1-5 transfer deadline": "Uge 1–5 overførselsfrist",
+  "Weeks 1-5 transfer deadline": "Uge 1-5 overførselsfrist",
   "Week 6 transfer deadline": "Uge 6 overførselsfrist",
 };
 
@@ -70,7 +70,7 @@ function translateRuleSet(detail: string): string | null {
     if (name && reason && ruleSetReasons[reason]) return `${ruleSetNames[name] ?? name}: ${ruleSetReasons[reason]}`;
   
     if (detail.startsWith("ValidFrom must be later")) {
-    return "Gyldig fra ligger for tidligt – der findes allerede et aktivt regelsæt med en senere startdato";
+    return "Gyldig fra ligger for tidligt - der findes allerede et aktivt regelsæt med en senere startdato";
   }
 
   if (detail.startsWith("Cannot activate rule set")) {

@@ -182,7 +182,7 @@ export function ActivityLogPage() {
                         )}
 
                         <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-                            <span>{total === 0 ? "0 handlinger" : `Viser ${first}–${last} af ${total}`}</span>
+                            <span>{total === 0 ? "0 handlinger" : `Viser ${first}-${last} af ${total}`}</span>
                             <div className="flex gap-2">
                                 <Button variant="outline" size="sm" onClick={() => setPage(p => p - 1)} disabled={page <= 1 || loading}>
                                     Forrige
