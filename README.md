@@ -10,6 +10,12 @@ Our solution is designed with an emphasis on data integrity and maintainability,
 But also with the possibility of legislation changes in the future. 
 This means that every variable that makes up any holiday ruleset (A holiday ruleset being the set of holiday rules that make up the legislation) can be changed by the admin user.
 
+## Current State of the Project
+Login and logout with a JWT in an HttpOnly cookie.
+Admin: create users, change roles, deactivate/reactivate users, register an employee's leave, create and activate holiday rule sets, manage closed days and see the activity log.
+Employee: see own holiday balance, preview and request holiday, see own requests, cancel/withdraw a request and request a transfer of unused holiday.
+Accountant: approve/deny holiday requests, cancellations and transfer requests, see expired and soon-to-expire holiday and change work hours.
+Monthly holiday accrual runs automatically as a background job (MonthlyHolidayScheduler).
 
 ## Links for deployments
 * Link for the deployed client side of this exam project: https://frontend-3rd-sem-exam.fly.dev/
@@ -34,9 +40,13 @@ The project board is organized into seven columns, representing the workflow fro
 6. `Done, Tasks`: Tasks that have successfully passed review and has been merged to the main branch. 
 7. `Done, User Story`: User stories that have been fully implemented, and merged, with all associated tasks completed.
 
-To see the progress we have made during our project and of our project board you can here see the number of completed tasks by date throughout the project:
+The progression is shown with the board's Insights chart . The purple line shows completed items and the green line shows open items.
 
-<img width="401" height="156" alt="3rd-sem-exam-lighthouse-report" src="https://github.com/user-attachments/assets/273cad61-3f89-4530-8720-06b66b29dabc" />
+Halftime progression:
+At the halfway point we had completed about 58 items, with about 42 still open.
+
+
+The progression towards the end of the project:
 
 
 ## Project Architecture
@@ -168,6 +178,20 @@ This repo's `main` branch is protected with a rule set that enforces two rules o
 - **Passwords** are hashed, never stored in plain text.
 - **Role-based authorization** is enforced on the server with `[Authorize(Roles = "...")]`. The client-side route guards are only for user experience.
 
+## Security: Authorization
+-  Every controller or endpoint has 'Authorize'. The only anonymous endpoints are Login and Logout.
+Role-based access control. 
+Ownership checks in the Service layer. The services decide which records a user can touch. The user id is always read from the token , never from the request, so an employee cannot act on someone else's data by changing an id.
+
+- The admin manages users and rules but does not approve holiday. The accountant approves holiday but cannot create users or change rules. Employees can only act on their own data.
+The server is the only real gatekeeper. RequireRole in the client only hides pages the user cannot use.
+Accountability. Every state-changing action is written to the activity log with who did it and when.
+
+| Role                          | Who                         | Purpose                                                   |
+|-------------------------------|-----------------------------|-----------------------------------------------------------|
+| **User (Medarbejder)**        | Employees                   | Use and request their own holiday                         |
+| **Accountant (Ferieansvarlig) | The person handling holiday | Approve/deny requests, follow balances, manage work hours |
+| **Admin (Administrator)**     | System owner                | Users, roles, rule sets, closed days, activity log        |
 
 ## Running backend locally
 
@@ -299,6 +323,11 @@ Concerns that only exist when the pieces are connected (routing, authentication,
 Browser-based flows are reserved for Playwright.
 
 All tests are run automatically by a CI pipeline (see 'Continuous Integration' further down).
+
+### Testing strategy
+We have used a Test Last (TL) approach throughout the project. A feature was implemented first, and the tests were written afterwards. 
+Sometimes the tests were part of the same pull request as the feature, and sometimes they were added later in a separate pull request .
+Many requirements were unclear at the start, and our understanding of the Danish holiday rules changed along the way. 
 
 ### What is tested
 Beyond the happy path, the tests deliberately cover: 
@@ -433,7 +462,11 @@ By automation the deployment process, changes merged into `main` branch can be d
 
 
 ## Environments
-* TBA
+| Environment | Where | Database | Notes |
+|-------------|--------|----------|-------|
+| Development | Each developer's machine | Local SQLite file (`server/API/db.db`) | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded, `SameSite=Strict` cookie |
+| Test (CI) | GitHub Actions runners | Temporary SQLite file per test run | Secrets from GitHub repository secrets |
+| Production | Fly.io (arn, Stockholm) | SQLite on the machine (not persistent yet) | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets |* TBA
 * Our testing vs prod environments
 
 
