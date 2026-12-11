@@ -18,6 +18,8 @@ import {
   usageState,
   type TypeSummary,
 } from "@/holiday/balance";
+import { daysLeftLabel, isUrgent, nextExpiry, type NextExpiry } from "@/holiday/expiry";
+import { ExpiryWarnings } from "@/components/ExpiryWarnings";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,9 +80,21 @@ function BalanceView({ accounts, today }: { accounts: HolidayAccountDTO[]; today
 
   return (
     <>
+      <ExpiryWarnings accounts={accounts} />
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <SummaryCard title={typeLabel(WEEKS_1_5)} summary={summarize(accounts, WEEKS_1_5, today)} perDay={perDay} />
-        <SummaryCard title={typeLabel(WEEK_6)} summary={summarize(accounts, WEEK_6, today)} perDay={perDay} />
+        <SummaryCard
+          title={typeLabel(WEEKS_1_5)}
+          summary={summarize(accounts, WEEKS_1_5, today)}
+          expiry={nextExpiry(accounts, WEEKS_1_5, today)}
+          perDay={perDay}
+        />
+        <SummaryCard
+          title={typeLabel(WEEK_6)}
+          summary={summarize(accounts, WEEK_6, today)}
+          expiry={nextExpiry(accounts, WEEK_6, today)}
+          perDay={perDay}
+        />
       </div>
 
       <section className="space-y-4">
@@ -93,7 +107,17 @@ function BalanceView({ accounts, today }: { accounts: HolidayAccountDTO[]; today
   );
 }
 
-function SummaryCard({ title, summary, perDay }: { title: string; summary: TypeSummary; perDay: number }) {
+function SummaryCard({
+  title,
+  summary,
+  expiry,
+  perDay,
+}: {
+  title: string;
+  summary: TypeSummary;
+  expiry: NextExpiry | null;
+  perDay: number;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -102,6 +126,11 @@ function SummaryCard({ title, summary, perDay }: { title: string; summary: TypeS
       </CardHeader>
       <CardContent className="space-y-1 text-sm text-muted-foreground">
         <p>≈ {formatDays(summary.availableHours / perDay)}</p>
+        {expiry && (
+          <p>
+            Heraf skal {formatHours(expiry.hours)} holdes senest {formatDate(expiry.date)}
+          </p>
+        )}
         {summary.laterHours > 0 && (
           <p>
             + {formatHours(summary.laterHours)} kan bruges fra {formatDate(summary.laterFrom)}
@@ -152,6 +181,15 @@ function AccountCard({ account, today }: { account: HolidayAccountDTO; today: st
           <dt className="text-muted-foreground">Kan holdes</dt>
           <dd>
             {formatDate(account.usageStart)} – {formatDate(account.usageEnd)}
+          </dd>
+          <dt className="text-muted-foreground">Frist</dt>
+          <dd className="flex flex-wrap items-center gap-2">
+            {formatDate(account.usageEnd)}
+            {account.expiresSoon && (
+              <Badge variant={isUrgent(account) ? "destructive" : "secondary"}>
+                Udløber {daysLeftLabel(account.daysUntilExpiry ?? 0)}
+              </Badge>
+            )}
           </dd>
         </dl>
 

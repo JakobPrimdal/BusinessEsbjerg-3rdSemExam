@@ -151,7 +151,7 @@ export function PendingRequestsPage() {
                         onApprove={approve}
                         onStartDeny={startDeny}
                         onCancelDeny={() => setDenyId(null)}
-                        onDeny={deny}
+                        onDeny={r => deny(r, reason)}
                     />
                 )}
 

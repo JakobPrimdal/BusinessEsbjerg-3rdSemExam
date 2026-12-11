@@ -16,7 +16,9 @@ public record HolidayAccountDTO(
     DateOnly TransferDeadline,
     string Status,
     decimal BalanceHours,
-    List<MonthlyHolidayDTO> Months);
+    List<MonthlyHolidayDTO> Months,
+    int DaysUntilExpiry,  // last day to use the hours (UsageEnd) minus today, negative when it has passed
+    bool ExpiresSoon);    // see HolidayService.ExpiresSoon
 
 public record MonthlyHolidayDTO(
     DateOnly Month,
