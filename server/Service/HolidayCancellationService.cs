@@ -66,7 +66,7 @@ public class HolidayCancellationService(HolidayDb db,
         if (updated == 0)
             throw new BadRequestException(StatusChangedError);
 
-        activityLog.Log(request.UserId, ActivityLogActions.HolidayWithdrawn, $"Trak ferieanmodning tilbage: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
+        activityLog.Log(request.UserId, ActivityLogActions.HolidayWithdrawn, $"Trak ferieanmodning tilbage: {request.StartDate:dd.MM.yyyy}-{request.EndDate:dd.MM.yyyy}");
 
         transaction.Commit();
 
@@ -90,7 +90,7 @@ public class HolidayCancellationService(HolidayDb db,
             throw new BadRequestException(StatusChangedError);
         
         activityLog.Log(request.UserId, ActivityLogActions.CancellationRequested,
-            $"Anmodede om annullering af ferie: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}");
+            $"Anmodede om annullering af ferie: {request.StartDate:dd.MM.yyyy}-{request.EndDate:dd.MM.yyyy}");
 
         transaction.Commit();
 
@@ -135,7 +135,7 @@ public class HolidayCancellationService(HolidayDb db,
         var returned = holidayService.RecordReversal(request, accountantId);
        
         activityLog.Log(accountantId, ActivityLogActions.CancellationApproved,
-            $"Godkendte annullering for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}, {returned:0.##} timer tilbage");
+            $"Godkendte annullering for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}-{request.EndDate:dd.MM.yyyy}, {returned:0.##} timer tilbage");
         transaction.Commit();
         
         return new CancellationDecisionDTO(request.Id, HolidayRequestStatus.Cancelled, accountantId, now,
@@ -159,7 +159,7 @@ public class HolidayCancellationService(HolidayDb db,
             throw new BadRequestException(NotCancellationRequestedError);
        
         activityLog.Log(accountantId, ActivityLogActions.CancellationDenied,
-            $"Afviste annullering for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}–{request.EndDate:dd.MM.yyyy}. Begrundelse: {validReason}");
+            $"Afviste annullering for {holidayService.UsernameOf(request.UserId)}: {request.StartDate:dd.MM.yyyy}-{request.EndDate:dd.MM.yyyy}. Begrundelse: {validReason}");
 
         return new CancellationDecisionDTO(request.Id, HolidayRequestStatus.Approved, accountantId, now,
             validReason, HoursReturned: 0);

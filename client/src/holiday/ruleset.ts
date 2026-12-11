@@ -22,8 +22,8 @@ export type DeadlineDef = { name: string; title: string; date: DateKeys };
 
 export const EARNING_PERIODS: PeriodDef[] = [
     {
-        name: "Uge 1–5",
-        title: "Uge 1–5 optjeningsperiode",
+        name: "Uge 1-5",
+        title: "Uge 1-5 optjeningsperiode",
         compare: true,
         start: { day: "weeks1To5EarningStartDay", month: "weeks1To5EarningStartMonth" },
         end: {
@@ -47,8 +47,8 @@ export const EARNING_PERIODS: PeriodDef[] = [
 
 export const USAGE_PERIODS: PeriodDef[] = [
     {
-        name: "Uge 1–5",
-        title: "Uge 1–5 brugsperiode",
+        name: "Uge 1-5",
+        title: "Uge 1-5 brugsperiode",
         compare: true,
         start: {
             day: "weeks1To5UsageStartDay",
@@ -88,8 +88,8 @@ export const MAIN_HOLIDAY: PeriodDef = {
 
 export const DEADLINES: DeadlineDef[] = [
     {
-        name: "Uge 1–5",
-        title: "Uge 1–5 overførselsfrist",
+        name: "Uge 1-5",
+        title: "Uge 1-5 overførselsfrist",
         date: {
             day: "weeks1To5TransferDeadlineDay",
             month: "weeks1To5TransferDeadlineMonth",
@@ -127,7 +127,7 @@ export const NUM_KEYS: NumKey[] = [
 const DECIMAL_KEYS = new Set<NumKey>(["weeks1To5EarningRate", "week6EarningRate"]);
 
 const LABELS = new Map<NumKey, string>([
-    ["weeks1To5EarningRate", "Optjeningssats uge 1–5"],
+    ["weeks1To5EarningRate", "Optjeningssats uge 1-5"],
     ["week6EarningRate", "Optjeningssats uge 6"],
     ["maximumTransferDays", "Maks. overførselsdage"],
     ["sickWaitingDays", "Sygedage uden erstatningsferie"],
@@ -136,9 +136,9 @@ const LABELS = new Map<NumKey, string>([
 ]);
 
 function registerDate(d: DateKeys, prefix: string) {
-    LABELS.set(d.day, `${prefix} – dag`);
-    LABELS.set(d.month, `${prefix} – måned`);
-    if (d.offset) LABELS.set(d.offset, `${prefix} – år-offset`);
+    LABELS.set(d.day, `${prefix} - dag`);
+    LABELS.set(d.month, `${prefix} - måned`);
+    if (d.offset) LABELS.set(d.offset, `${prefix} - år-offset`);
 }
 for (const p of ALL_PERIODS) {
     registerDate(p.start, `${p.title}, start`);
@@ -167,7 +167,7 @@ function dateText(rs: RuleSet, d: DateKeys): string {
 }
 
 export function periodText(rs: RuleSet, p: PeriodDef): string {
-    return `${dateText(rs, p.start)} – ${dateText(rs, p.end)}`;
+    return `${dateText(rs, p.start)} - ${dateText(rs, p.end)}`;
 }
 
 export function deadlineText(rs: RuleSet, d: DeadlineDef): string {

@@ -56,7 +56,7 @@ export function ExpiredHolidayPage() {
                                         <TableCell className="font-medium">{r.username}</TableCell>
                                         <TableCell>{typeLabel(r.holidayType ?? "")}</TableCell>
                                         <TableCell>
-                                            {formatDate(r.usageStart)} – {formatDate(r.usageEnd)}
+                                            {formatDate(r.usageStart)} - {formatDate(r.usageEnd)}
                                         </TableCell>
                                         <TableCell className="text-right">{formatHours(r.hours ?? 0)}</TableCell>
                                     </TableRow>

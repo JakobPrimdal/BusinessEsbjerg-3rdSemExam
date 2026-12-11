@@ -88,7 +88,7 @@ export function formatWeeklyHours(hours?: number | null): string {
 }
 
 export function formatDayTimes(day?: WorkDayDTO | null): string {
-    return day?.start && day?.end ? `${day.start}–${day.end}` : "Fridag";
+    return day?.start && day?.end ? `${day.start}-${day.end}` : "Fridag";
 }
 
 const englishErrors: Record<string, string> = {

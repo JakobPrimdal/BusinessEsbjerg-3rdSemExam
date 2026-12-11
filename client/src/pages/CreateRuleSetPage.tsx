@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const SICK_DAYS_HINT =
-    "Hvis en medarbejder bliver syg under ferie i uge 1–5, kan vedkommende få erstatningsferie for sygedagene, " +
+    "Hvis en medarbejder bliver syg under ferie i uge 1-5, kan vedkommende få erstatningsferie for sygedagene, " +
     "men først efter de første X sygedage. (0 = erstatning fra første sygedag)"
 
 export function CreateRuleSetPage() {
@@ -148,7 +148,7 @@ export function CreateRuleSetPage() {
                 <CardContent className="grid gap-4 sm:grid-cols-2">
                     <NumInput
                         id="weeks1To5EarningRate"
-                        label="Uge 1–5 (dage pr. måned)"
+                        label="Uge 1-5 (dage pr. måned)"
                         step="0.001"
                         value={form.values.weeks1To5EarningRate}
                         onChange={v => setValue("weeks1To5EarningRate", v)}
@@ -212,7 +212,7 @@ export function CreateRuleSetPage() {
                     />
                     <NumInput
                         id="maximumTransferDays"
-                        label="Maks. overførselsdage (0–5)"
+                        label="Maks. overførselsdage (0-5)"
                         value={form.values.maximumTransferDays}
                         onChange={v => setValue("maximumTransferDays", v)}
                     />
@@ -351,7 +351,7 @@ function DateFields({ label, keys, values, onChange }: FieldProps & { label: str
                 <NumInput id={keys.day} label="Dag" value={values[keys.day]} onChange={v => onChange(keys.day, v)} />
                 <NumInput
                     id={keys.month}
-                    label="Måned (1–12)"
+                    label="Måned (1-12)"
                     value={values[keys.month]}
                     onChange={v => onChange(keys.month, v)}
                 />
