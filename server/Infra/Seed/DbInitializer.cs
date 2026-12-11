@@ -6,28 +6,35 @@ namespace Infrastructure.Seed;
 
 public static class DbInitializer
 {
-    public static void LoginDbInitialize(LoginDb db)
+    public static void Initialize(LoginDb loginDb, HolidayDb holidayDb, TimeProvider clock)
     {
-        db.CreateTable<User>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<Role>(tableOptions: TableOptions.CreateIfNotExists);
+        CreateTables(holidayDb);
+        SeedRoles(loginDb);
+        HolidayRuleSetSeeder.Seed(holidayDb, clock);
+        ClosedDaySeeder.Seed(holidayDb);
+    }
 
+    private static void CreateTables(HolidayDb db)
+    {
+        db.CreateTable<Role>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<User>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayRuleSet>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<ClosedDay>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<WorkHour>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayAccount>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayTransaction>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<ActivityLog>(tableOptions: TableOptions.CreateIfNotExists);
+    }
+
+    private static void SeedRoles(LoginDb db)
+    {
         foreach (var role in Enum.GetValues<UserRole>())
         {
             var roleId = (int)role;
             if (!db.Roles.Any(r => r.Id == roleId))
                 db.Insert(new Role { Id = roleId, Name = role.ToString() });
         }
-    }
-
-    public static void HolidayRuleSetDbInitialize(HolidayDb db, TimeProvider tp)
-    {
-        db.CreateTable<HolidayRuleSet>(tableOptions: TableOptions.CreateIfNotExists);
-        HolidayRuleSetSeeder.Seed(db, tp);
-    }
-
-    public static void HolidayDbInitialize(HolidayDb db, TimeProvider tp)
-    {
-        db.CreateTable<ClosedDay>(tableOptions: TableOptions.CreateIfNotExists);
-        ClosedDaySeeder.Seed(db);
     }
 }
