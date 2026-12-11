@@ -20,8 +20,29 @@ using Service.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 // Database
-var connectionString = builder.Configuration["ConnectionStrings:Db"] ?? "Data Source=/app/data/db.db;Foreign Keys=True";
-var options = new DataOptions().UseSQLite(connectionString);
+// Production uses a centralized PostgreSQL database hosted on Render.
+// Development, tests and docker-compose use a local SQLite file.
+var postgresConnectionString = builder.Configuration.GetConnectionString("Postgres");
+var requirePostgres = builder.Configuration.GetValue<bool>("Database:RequirePostgres");
+
+DataOptions options;
+if (!string.IsNullOrWhiteSpace(postgresConnectionString))
+{
+    // Our entities store UTC DateTime values, which linq2db writes to "timestamp" columns.
+    // Npgsql 6+ rejects UTC values in that column type unless legacy behaviour is enabled.
+    AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+    options = new DataOptions().UsePostgreSQL(postgresConnectionString);
+}
+else if (requirePostgres)
+{
+    // Fail fast instead of silently falling back to a non-persistent SQLite file in prod.
+    throw new InvalidOperationException("Database:RequirePostgres is true, but ConnectionStrings:Postgres is not set.");
+}
+else
+{
+    var sqliteConnectionString = builder.Configuration.GetConnectionString("Db") ?? "Data Source=/app/data/db.db;Foreign Keys=True";
+    options = new DataOptions().UseSQLite(sqliteConnectionString);
+}
 
 var userDbOptions = new DataOptions<LoginDb>(options);
 builder.Services.AddScoped<LoginDb>(_ => new LoginDb(userDbOptions));
