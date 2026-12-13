@@ -11,6 +11,7 @@ public class HolidayDecisionService(
     HolidayDb db,
      IHolidayService holidayService,
     IHolidayRequestService requestService,
+    IClosedDayService closedDayService,
     TimeProvider clock,
     IActivityLogService activityLog) : IHolidayDecisionService
 {
@@ -51,7 +52,9 @@ public class HolidayDecisionService(
                     r.UserId, r.HolidayType, r.StartDate, r.Hours, schedules, r.Id);
 
                 // Same warnings the employee saw, with the notice counted from the day the request was made
-                var workingDays = HolidayRequestService.CalculateCost(r.StartDate, r.EndDate, schedules).WorkingDays;
+                var closedDates = closedDayService.GetClosedDatesBetween(r.StartDate, r.EndDate);
+                var workingDays = HolidayRequestService.CalculateCost(r.StartDate, r.EndDate, schedules, closedDates).WorkingDays;
+                
                 var warnings = requestService.CheckWarnings(
                     r.UserId, r.HolidayType, r.StartDate, r.EndDate, workingDays, schedules,
                     madeOn: DateOnly.FromDateTime(r.CreatedAt), existingRequestId: r.Id);
