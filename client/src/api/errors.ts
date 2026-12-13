@@ -20,7 +20,10 @@ export function errorMessage(e: unknown): string {
   const detail = res?.error?.detail;
   if (detail && danish[detail]) return danish[detail];
 
-  // 401/403 from [Authorize] come without a body
+    // The server sends Danish messages for validation, not found and login errors
+    if (detail && (res?.status === 400 || res?.status === 401 || res?.status === 404)) return detail;
+  
+    // 401/403 from [Authorize] come without a body
   if (res?.status === 401) return "Din session er udløbet. Log ind igen.";
   if (res?.status === 403) return "Du har ikke adgang til dette";
 
