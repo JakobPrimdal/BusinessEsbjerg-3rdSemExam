@@ -9,7 +9,7 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog) : IHolidayService{
+public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog) : IHolidayService {
     public const string EarnedType = "earned";     // + holiday earned in a month (the monthly job)
     private const string UsageType = "usage";       // - holiday taken: written when a request is approved
     private const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)
@@ -28,7 +28,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     
     private const int HourDecimals = 2;
     private const string EmployeeOnlyError = "Work hours can only be added to employee accounts"; 
-    
+    public const string NoRuleSetError = "Der findes intet aktivt regelsæt for perioden";
     public static decimal RoundHours(decimal hours)
         => Math.Round(hours, HourDecimals, MidpointRounding.AwayFromZero);
 
@@ -60,8 +60,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     {
         var month = FirstDayOfMonth(anyDayInMonth);
 
-        var ruleSet = FindRuleSet(month) ?? throw new InvalidOperationException($"No active holiday rule set exists for {month}.");
-
+        var ruleSet = FindRuleSet(month) ?? throw new BadRequestException(NoRuleSetError);
         var earning = CalculateMonth(userId, month, ruleSet);
 
         if (earning is null)
@@ -122,8 +121,8 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         // (week 6: the next 1 May; weeks 1-5: the next month)
         var earned = EarnedLots(request.UserId, request.HolidayType, request.StartDate.AddMonths(14));
 
-        var ruleSet = FindRuleSet(request.StartDate) ?? throw new InvalidOperationException("No active holiday rule set exists for " + request.StartDate + ".");
-
+        var ruleSet = FindRuleSet(request.StartDate) ?? throw new BadRequestException(NoRuleSetError);
+        
         var debtAccount = earned
           .Where(l => l.UsableFrom > request.StartDate)
           .OrderBy(l => l.UsableFrom)

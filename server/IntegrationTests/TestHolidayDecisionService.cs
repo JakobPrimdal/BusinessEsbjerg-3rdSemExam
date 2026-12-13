@@ -1,4 +1,5 @@
 ﻿using Infrastructure.Entities;
+using LinqToDB;
 using Service;
 using Service.Exceptions;
 
@@ -53,6 +54,30 @@ public class TestHolidayDecisionService : IDisposable
         Assert.Equal(HolidayRequestStatus.Denied, saved.Status);
         Assert.Equal("Travl periode", saved.DecisionReason);
         Assert.Equal(0m, LedgerHours(request.Id));
+    }
+    [Fact]
+    public void Approve_NoActiveRuleSet_IsRefused_AndNothingIsSaved()
+    {
+        var anna = _test.CreateEmployee("anna");
+        var request = _test.AddRequest(anna, new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 1), SentAt);
+        _test.Db.HolidayRuleSets.Set(r => r.IsActive, false).Update();
+
+        var ex = Assert.Throws<BadRequestException>(() => _test.Decisions.Approve(request.Id, AccountantId));
+
+        Assert.Equal(HolidayService.NoRuleSetError, ex.Message);
+        Assert.Equal(HolidayRequestStatus.Pending, _test.Db.HolidayRequests.Single(r => r.Id == request.Id).Status);
+        Assert.Equal(0m, LedgerHours(request.Id));
+    }
+
+    [Fact]
+    public void AddMonthlyHoliday_NoActiveRuleSet_ThrowsBadRequest()
+    {
+        var anna = _test.CreateEmployee("anna");
+        _test.Db.HolidayRuleSets.Set(r => r.IsActive, false).Update();
+
+        var ex = Assert.Throws<BadRequestException>(() => _test.Holiday.AddMonthlyHoliday(anna, new DateOnly(2026, 10, 1)));
+
+        Assert.Equal(HolidayService.NoRuleSetError, ex.Message);
     }
 
     // Sum of the ledger lines written for one request (usage lines are negative)

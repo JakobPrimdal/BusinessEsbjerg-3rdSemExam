@@ -71,7 +71,10 @@ public class HolidayDecisionService(
         var request = FindPending(requestId);
         if (!db.Users.Any(u => u.UserId == request.UserId && u.IsActive))
             throw new BadRequestException(InactiveEmployeeError);
-
+        
+        if (holidayService.RuleSetOn(request.StartDate) is null)       
+            throw new BadRequestException(HolidayService.NoRuleSetError);
+        
         var rules = requestService.CheckHolidayRules(request.UserId, request.HolidayType, request.StartDate,
             request.Hours, requestService.SchedulesFor(request.UserId), request.Id);
         if (rules.Error != null)
