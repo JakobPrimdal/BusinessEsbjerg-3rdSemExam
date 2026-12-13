@@ -1094,7 +1094,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             return existing;
 
         template.Id = Guid.NewGuid();
-        template.Status = HolidayAccountStatus.Open;;
+        template.Status = HolidayAccountStatus.Open;
         template.CreatedAt = clock.GetUtcNow().UtcDateTime;
 
         db.Insert(template);

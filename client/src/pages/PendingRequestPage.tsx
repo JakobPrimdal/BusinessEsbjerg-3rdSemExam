@@ -4,7 +4,7 @@ import { LayoutList, Table2 } from "lucide-react";
 import type { PendingHolidayRequestDTO } from "@/api/Api";
 
 import { api } from "@/api/client";
-import {errorMessage, holidayErrorMessage} from "@/api/errors";
+import { holidayErrorMessage} from "@/api/errors";
 import { formatDate, formatHours, typeLabel } from "@/holiday/balance";
 import {
     formatSentDate,
