@@ -108,7 +108,7 @@ public class DemoDataSeeder(
             .Where(a =>
                 a.UserId == employee.UserId &&
                 a.HolidayType == HolidayService.Weeks1To5 &&
-                a.Status == "open" &&
+                a.Status == HolidayAccountStatus.Open &&
                 a.EarningEnd <= today &&
                 a.TransferDeadline >= today)
             .OrderByDescending(a => a.EarningEnd)

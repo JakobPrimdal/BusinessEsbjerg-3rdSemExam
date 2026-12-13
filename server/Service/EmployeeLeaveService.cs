@@ -69,7 +69,7 @@ public class EmployeeLeaveService(HolidayDb db,
         // what is left in the open accounts (earned used)
         var openLines = (from t in db.HolidayTransactions
                          join a in db.HolidayAccounts on t.HolidayAccountId equals a.Id
-                         where t.UserId == userId && a.Status == "open"
+                         where t.UserId == userId && a.Status == HolidayAccountStatus.Open
                          select new { a.HolidayType, t.Hours })
                         .ToList();
         var weeks1To5 = openLines.Where(x => x.HolidayType == HolidayService.Weeks1To5).Sum(x => x.Hours);
@@ -77,8 +77,8 @@ public class EmployeeLeaveService(HolidayDb db,
 
         // close the accounts and deactivate the login
         db.HolidayAccounts
-            .Where(a => a.UserId == userId && a.Status == "open")
-            .Set(a => a.Status, "closed")
+            .Where(a => a.UserId == userId && a.Status == HolidayAccountStatus.Open)
+            .Set(a => a.Status, HolidayAccountStatus.Closed)
             .Update();
         db.Users.Where(u => u.UserId == userId).Set(u => u.IsActive, false).Update();
 
