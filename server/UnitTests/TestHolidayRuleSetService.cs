@@ -59,7 +59,7 @@ public class TestHolidayRuleSetService : IDisposable
     }
 
     [Fact]
-    public void GetRulesForDate_ReturnsNull_WhenNoVersionExists()
+    public void GetRulesForDate_ThrowsNotFound_WhenNoVersionExists()
     {
         _db.Insert(ToEntity(ValidRuleSet(new DateOnly(2025, 9, 1))));
 

@@ -11,28 +11,28 @@ namespace Api.Controllers;
 public class ClosedDayController(IClosedDayService service) : ControllerBase
 {
     [HttpGet("closedday/" + nameof(GetClosedDays))]
-    public ActionResult<List<ClosedDayResponseDTO>> GetClosedDays()
+    public List<ClosedDayResponseDTO> GetClosedDays()
     {
-        return Ok(service.GetAllClosedDays());
+        return service.GetAllClosedDays();
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("closedday/" + nameof(CreateClosedDay))]
-    public ActionResult<ClosedDayResponseDTO> CreateClosedDay([FromBody] ClosedDayRequestDTO dto)
+    public ClosedDayResponseDTO CreateClosedDay([FromBody] ClosedDayRequestDTO dto)
     {
         return service.CreateClosedDay(dto, CurrentUserId());
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("closedday/" + nameof(UpdateClosedDay))]
-    public ActionResult<ClosedDayResponseDTO> UpdateClosedDay(Guid id, [FromBody] ClosedDayRequestDTO dto)
+    public ClosedDayResponseDTO UpdateClosedDay(Guid id, [FromBody] ClosedDayRequestDTO dto)
     {
         return service.UpdateClosedDay(id, dto, CurrentUserId());
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("closedday/" + nameof(ToggleDelete))]
-    public ActionResult<ClosedDayResponseDTO> ToggleDelete(Guid id)
+    public ClosedDayResponseDTO ToggleDelete(Guid id)
     {
         return service.ToggleIsDeleted(id, CurrentUserId());
     }

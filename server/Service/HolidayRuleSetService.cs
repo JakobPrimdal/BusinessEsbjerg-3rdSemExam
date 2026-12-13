@@ -20,7 +20,7 @@ public class HolidayRuleSetService(HolidayDb db, TimeProvider clock, IActivityLo
         return ruleSets.Select(HolidayRuleSetDTOs.MapToResponseDTO).ToList().AsReadOnly();
     }
     
-    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO? GetRulesForDate(DateOnly date)
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO GetRulesForDate(DateOnly date)
     {
         if (date.IsNullValue)
             throw new BadRequestException("No date was specified.");
@@ -36,7 +36,7 @@ public class HolidayRuleSetService(HolidayDb db, TimeProvider clock, IActivityLo
         return HolidayRuleSetDTOs.MapToResponseDTO(ruleSet);
     }
 
-    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO? GetCurrentRuleSet()
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO GetCurrentRuleSet()
     {
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
