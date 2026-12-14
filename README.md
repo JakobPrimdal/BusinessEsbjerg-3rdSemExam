@@ -191,6 +191,30 @@ Accountability. Every state-changing action is written to the activity log with 
 | **Accountant (Ferieansvarlig)** | The person handling holiday | Approve/deny requests, follow balances, manage work hours |
 | **Admin (Administrator)**       | System owner                | Users, roles, rule sets, closed days, activity log        |
 
+### Access overview
+
+| Action                                              | User (Medarbejder) | Accountant (Ferieansvarlig) | Admin (Administrator) |
+|-----------------------------------------------------|:------------------:|:---------------------------:|:---------------------:|
+| Log in and log out (no authentication required)     | Yes | Yes | Yes |
+| Get own user info                                   | Yes | Yes | Yes |
+| View closed days and holiday rule sets              | Yes | Yes | Yes |
+| View own balance and requests                       | Yes | No  | No  |
+| Preview, request and cancel holiday                 | Yes | No  | No  |
+| Request holiday transfers and view own              | Yes | No  | No  |
+| Approve/deny holiday, cancellations and transfers   | No  | Yes | No  |
+| View balance overview, expired and expiring holiday | No  | Yes | No  |
+| View a single employee's balance                    | No  | Yes | Yes |
+| View the user list and user details                 | No  | Yes | Yes |
+| Change and toggle work schedules                    | No  | Yes | Yes |
+| Create users, change roles, deactivate/reactivate   | No  | No  | Yes |
+| Register an employee's leave                        | No  | No  | Yes |
+| Create and toggle holiday rule sets                 | No  | No  | Yes |
+| Create, update and delete closed days               | No  | No  | Yes |
+| View the activity log                               | No  | No  | Yes |
+| Manually add monthly holiday                        | No  | No  | Yes |
+
+* Also, there can only be one active Admin and one active Accountant at a time when users are created or changed through the application.
+
 ## Running backend locally
 
 1. You'll need to set a JWT secret in server/API (Any random string of at least 32 chars). 
