@@ -133,7 +133,7 @@ jobs:
         run: |
           nohup bun run dev > /tmp/frontend.log 2>&1 &
         env:
-          BUN_PUBLIC_API_URL: http://localhost:5194
+          BUN_PUBLIC_API_URL: /api
       
       - name: Wait for frontend
         run: |

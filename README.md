@@ -233,8 +233,7 @@ docker run --rm --name business-esb-backend -p 127.0.0.1:4000:4000 \
 
 ## Running frontend locally
 
-0. To the frontend of this application in production you will need to create a `client/.env.production` file to contain you backend api call.
-Use this: `BUN_PUBLIC_API_URL=your-backend-api`
+* The client calls the backend through `/api`. The frontend server (`client/src/index.ts`) forwards `/api/*` to the address in `BACKEND_URL` (default `localhost:5194`).
 
 
 1. Install dependencies:
@@ -258,7 +257,7 @@ bun run start
 
 ### Running the frontend in a container with Docker
 
-(The Docker file expects you to have made the .env.production file from step 0 under 'Running frontend locally'')
+(When running the container, set `BACKEND_URL` to the address of your backend, e.g. `-e BACKEND_URL=https://your-backend`.)
 
 1. Build an image of the frontend.
 Use this command:
