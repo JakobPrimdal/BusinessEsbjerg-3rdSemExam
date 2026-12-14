@@ -165,7 +165,7 @@ This repo's `main` branch is protected with a rule set that enforces three rules
 |-----------------|--------------------------------------------------------------------------------------|
 | `HttpOnly`      | Prevents JavaScript from accessing the cookie, reducing the risk of token theft through Cross-Site Scripting (XSS) attacks. |
 | `Secure`        | Ensures the cookie is only transmitted over HTTPS, protecting it from being exposed over unencrypted connections. |
-| `SameSite=None` | Allows the cookie to be included in cross-site requests, which is necessary because the frontend and backend are hosted on separate sites. It requires the Secure attribute to be enabled. |
+| `SameSite=Strict` | The browser only sends the cookie on same-site requests. This works because the frontend server proxies `/api` to the backend, so the browser only talks to one origin. |
 
 
 ### Additional measures

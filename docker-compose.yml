@@ -12,6 +12,7 @@ services:
       Jwt__Secret: ${JWT_SECRET}
       Admin__Username: ${ADMIN_USERNAME}
       Admin__Password: ${ADMIN_PASSWORD}
+      Auth__CookieSecure: "false"
     volumes:
       - db-data:/app/data
     restart: unless-stopped
