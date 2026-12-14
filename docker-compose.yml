@@ -6,7 +6,6 @@ services:
       - "4000:4000"
     environment:
       ConnectionStrings__Db: "Data Source=/app/data/db.db;Foreign Keys=True"
-      Cors__Origins__0: "http://localhost:3000"
       Jwt__Issuer: "business-esb-server"
       Jwt__Audience: "business-esb-client"
       Jwt__Secret: ${JWT_SECRET}

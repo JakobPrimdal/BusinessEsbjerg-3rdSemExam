@@ -170,9 +170,11 @@ This repo's `main` branch is protected with a rule set that enforces three rules
 
 ### Additional measures
 
-- **CORS** only allows the origins listed in `Cors:Origins`, with credentials enabled. The client must send requests with `credentials: "include"`.
 - **Passwords** are hashed, never stored in plain text.
 - **Role-based authorization** is enforced on the server with `[Authorize(Roles = "...")]`. The client-side route guards are only for user experience.
+
+
+- **No CORS is needed.** The browser only calls its own origin (`/api`), which the frontend server forwards to the backend.
 
 ## Security: Authorization
 -  Every controller or endpoint has 'Authorize'. The only anonymous endpoints are Login and Logout.
@@ -211,7 +213,7 @@ The API runs on localhost:5194
 
 ### Running the backend in a container with Docker
 
-(The Dockerfile expects `Jwt__Secret`, `Admin__Username`, `Admin__Password`, and `Cors__Origins__0` as an environment variables.)
+(The Dockerfile expects `Jwt__Secret`, `Admin__Username` and `Admin__Password` as an environment variables.)
 
 1. Build an image of the backend. 
 Use this command:
@@ -226,7 +228,6 @@ docker run --rm --name business-esb-backend -p 127.0.0.1:4000:4000 \
   -e Jwt__Secret="your-secret-here" \
   -e Admin__Username="your-admin-username" \
   -e Admin__Password="your-admin-password" \
-  -e Cors__Origins__0="https://your-client-domain.com" \
   business-esb-backend
 ```
 
