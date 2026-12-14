@@ -7,7 +7,7 @@ using Service.DTOs;
 
 namespace Api.Controllers;
 
-public class AuthController(IAuthService authService, IWebHostEnvironment environment) : ControllerBase
+public class AuthController(IAuthService authService, IWebHostEnvironment environment, IConfiguration configuration) : ControllerBase
 {
     [Authorize(Roles = "Admin")]
     [HttpPost("auth/" + nameof(Register))]
@@ -55,8 +55,8 @@ public class AuthController(IAuthService authService, IWebHostEnvironment enviro
     private CookieOptions CookieSettings(DateTimeOffset? expires) => new()
     {
         HttpOnly = true,
-        Secure = !environment.IsDevelopment(),
-        SameSite = environment.IsDevelopment() ? SameSiteMode.Strict : SameSiteMode.None,
+        Secure = configuration.GetValue<bool>("Auth:CookieSecure", !environment.IsDevelopment()),
+        SameSite = SameSiteMode.Strict,
         Expires = expires
     };
 }

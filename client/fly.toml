@@ -15,6 +15,9 @@ primary_region = 'arn'
   min_machines_running = 0
   processes = ['app']
 
+[env]
+  BACKEND_URL = 'https://backend-3rd-sem-exam.fly.dev'
+
 [[vm]]
   memory = '256mb'
   cpus = 1

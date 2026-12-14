@@ -77,7 +77,6 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<MonthlyHolidayScheduler>();
 
 builder.Services.AddControllers();
-builder.Services.AddCors();
 
 // Swagger
 builder.Services.AddOpenApiDocument(c =>
@@ -182,15 +181,6 @@ using (var scope = app.Services.CreateScope())
         await demoSeeder.SeedAsync();
     }
 }
-
-// CORS
-var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
-
-app.UseCors(config => config
-    .AllowAnyHeader()
-    .AllowAnyMethod()
-    .AllowCredentials()
-    .WithOrigins(allowedOrigins));
 
 app.UseExceptionHandler(); // Use our custom GlobalExceptionHandler
 app.UseAuthentication();

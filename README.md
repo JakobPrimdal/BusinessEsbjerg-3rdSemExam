@@ -165,14 +165,16 @@ This repo's `main` branch is protected with a rule set that enforces three rules
 |-----------------|--------------------------------------------------------------------------------------|
 | `HttpOnly`      | Prevents JavaScript from accessing the cookie, reducing the risk of token theft through Cross-Site Scripting (XSS) attacks. |
 | `Secure`        | Ensures the cookie is only transmitted over HTTPS, protecting it from being exposed over unencrypted connections. |
-| `SameSite=None` | Allows the cookie to be included in cross-site requests, which is necessary because the frontend and backend are hosted on separate sites. It requires the Secure attribute to be enabled. |
+| `SameSite=Strict` | The browser only sends the cookie on same-site requests. This works because the frontend server proxies `/api` to the backend, so the browser only talks to one origin. |
 
 
 ### Additional measures
 
-- **CORS** only allows the origins listed in `Cors:Origins`, with credentials enabled. The client must send requests with `credentials: "include"`.
 - **Passwords** are hashed, never stored in plain text.
 - **Role-based authorization** is enforced on the server with `[Authorize(Roles = "...")]`. The client-side route guards are only for user experience.
+
+
+- **No CORS is needed.** The browser only calls its own origin (`/api`), which the frontend server forwards to the backend.
 
 ## Security: Authorization
 -  Every controller or endpoint has 'Authorize'. The only anonymous endpoints are Login and Logout.
@@ -211,7 +213,7 @@ The API runs on localhost:5194
 
 ### Running the backend in a container with Docker
 
-(The Dockerfile expects `Jwt__Secret`, `Admin__Username`, `Admin__Password`, and `Cors__Origins__0` as an environment variables.)
+(The Dockerfile expects `Jwt__Secret`, `Admin__Username` and `Admin__Password` as an environment variables.)
 
 1. Build an image of the backend. 
 Use this command:
@@ -219,22 +221,20 @@ Use this command:
 docker build -t business-esb-backend .
 ```
 
-2. Run the image - remember your JWT secret, admin credentials, and CORS settings. 
+2. Run the image - remember your JWT secret and admin credentials. 
 Use this command: 
 ```bash
 docker run --rm --name business-esb-backend -p 127.0.0.1:4000:4000 \
   -e Jwt__Secret="your-secret-here" \
   -e Admin__Username="your-admin-username" \
   -e Admin__Password="your-admin-password" \
-  -e Cors__Origins__0="https://your-client-domain.com" \
   business-esb-backend
 ```
 
 
 ## Running frontend locally
 
-0. To the frontend of this application in production you will need to create a `client/.env.production` file to contain you backend api call.
-Use this: `BUN_PUBLIC_API_URL=your-backend-api`
+* The client calls the backend through `/api`. The frontend server (`client/src/index.ts`) forwards `/api/*` to the address in `BACKEND_URL` (default `localhost:5194`).
 
 
 1. Install dependencies:
@@ -258,8 +258,6 @@ bun run start
 
 ### Running the frontend in a container with Docker
 
-(The Docker file expects you to have made the .env.production file from step 0 under 'Running frontend locally'')
-
 1. Build an image of the frontend.
 Use this command:
 ```bash
@@ -272,6 +270,7 @@ Use this command:
 docker run --rm \
   --name business-esb-frontend \
   -p 3000:3000 \
+  -e BACKEND_URL="https://your-backend-url" \
   business-esb-frontend
 ```
 
@@ -458,11 +457,11 @@ By automation the deployment process, changes merged into `main` branch can be d
 
 ## Environments
 
-| Environment | Where                    | Database                               | Notes                                                                            |
-|-------------|--------------------------|----------------------------------------|----------------------------------------------------------------------------------|
-| Development | Each developer's machine | Local SQLite file (`server/API/db.db`) | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded, `SameSite=Strict` cookie |
-| Test (CI)   | GitHub Actions runners   | Temporary SQLite file per test run     | Secrets from GitHub repository secrets                                           |
-| Production  | Fly.io (arn, Stockholm)  | PostgreSQL on Render                   | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets   |
+| Environment | Where                    | Database                               | Notes                                                                          |
+|-------------|--------------------------|----------------------------------------|--------------------------------------------------------------------------------|
+| Development | Each developer's machine | Local SQLite file (`server/API/db.db`) | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded                         |
+| Test (CI)   | GitHub Actions runners   | Temporary SQLite file per test run     | Secrets from GitHub repository secrets                                         |
+| Production  | Fly.io (arn, Stockholm)  | PostgreSQL on Render                   | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets |
 
 
 ### How the database is selected

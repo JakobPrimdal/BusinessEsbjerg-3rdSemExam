@@ -120,7 +120,7 @@ public class TestAuthController : IClassFixture<WebApplicationFactory<Program>>
         Assert.StartsWith("jwt=ey", jwtCookie);
         Assert.Contains("httponly", jwtCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", jwtCookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=none", jwtCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", jwtCookie, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

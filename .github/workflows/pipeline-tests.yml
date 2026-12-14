@@ -111,8 +111,6 @@ jobs:
           Admin__Username: ${{ secrets.ADMIN_USERNAME }}
           Admin__Password: ${{ secrets.ADMIN_PASSWORD }}
 
-          Cors__Origins__0: http://localhost:3000
-      
       - name: Wait for backend
         run: |
           for i in {1..30}; do
@@ -132,8 +130,6 @@ jobs:
         working-directory: client
         run: |
           nohup bun run dev > /tmp/frontend.log 2>&1 &
-        env:
-          BUN_PUBLIC_API_URL: http://localhost:5194
       
       - name: Wait for frontend
         run: |
