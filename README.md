@@ -221,7 +221,7 @@ Use this command:
 docker build -t business-esb-backend .
 ```
 
-2. Run the image - remember your JWT secret, admin credentials, and CORS settings. 
+2. Run the image - remember your JWT secret and admin credentials. 
 Use this command: 
 ```bash
 docker run --rm --name business-esb-backend -p 127.0.0.1:4000:4000 \
@@ -258,8 +258,6 @@ bun run start
 
 ### Running the frontend in a container with Docker
 
-(When running the container, set `BACKEND_URL` to the address of your backend, e.g. `-e BACKEND_URL=https://your-backend`.)
-
 1. Build an image of the frontend.
 Use this command:
 ```bash
@@ -272,6 +270,7 @@ Use this command:
 docker run --rm \
   --name business-esb-frontend \
   -p 3000:3000 \
+  -e BACKEND_URL="https://your-backend-url" \
   business-esb-frontend
 ```
 
@@ -458,11 +457,11 @@ By automation the deployment process, changes merged into `main` branch can be d
 
 ## Environments
 
-| Environment | Where                    | Database                               | Notes                                                                            |
-|-------------|--------------------------|----------------------------------------|----------------------------------------------------------------------------------|
-| Development | Each developer's machine | Local SQLite file (`server/API/db.db`) | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded, `SameSite=Strict` cookie |
-| Test (CI)   | GitHub Actions runners   | Temporary SQLite file per test run     | Secrets from GitHub repository secrets                                           |
-| Production  | Fly.io (arn, Stockholm)  | PostgreSQL on Render                   | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets   |
+| Environment | Where                    | Database                               | Notes                                                                          |
+|-------------|--------------------------|----------------------------------------|--------------------------------------------------------------------------------|
+| Development | Each developer's machine | Local SQLite file (`server/API/db.db`) | `ASPNETCORE_ENVIRONMENT=Development`, demo data seeded                         |
+| Test (CI)   | GitHub Actions runners   | Temporary SQLite file per test run     | Secrets from GitHub repository secrets                                         |
+| Production  | Fly.io (arn, Stockholm)  | PostgreSQL on Render                   | `ASPNETCORE_ENVIRONMENT=Production`, HTTPS forced, secrets from Fly.io secrets |
 
 
 ### How the database is selected

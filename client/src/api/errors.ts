@@ -13,7 +13,7 @@ const danish: Record<string, string> = {
 };
 
 export function errorMessage(e: unknown): string {
-  // fetch itself failed (server down, CORS, no network)
+  // fetch itself failed (server down, no network)
   if (e instanceof TypeError) return "Kunne ikke kontakte serveren";
 
   const res = e as HttpResponse<unknown, Problem>;
