@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoaderCircle } from "lucide-react";
 
 export function LoginPage() {
   const { user, loading, login } = useAuth();
@@ -16,8 +17,23 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (loading) 
-    return null;
+  if (loading) {
+    return (
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle>Log ind</CardTitle>
+        </CardHeader>
+
+        <CardContent className="flex min-h-[220px] flex-col items-center justify-center gap-3">
+          <LoaderCircle className="size-8 animate-spin text-muted-foreground" />
+
+          <p className="text-sm text-muted-foreground" role="status">
+            Indlæser...
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   // already logged in
   if (user) 
