@@ -11,26 +11,26 @@ namespace Api.Controllers;
 public class HolidayRuleSetController(IHolidayRuleSetService ruleSetService) : ControllerBase
 {
     [HttpGet("ruleset/" + nameof(GetHolidayRuleSets))]
-    public ActionResult<IReadOnlyList<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO>> GetHolidayRuleSets()
+    public IReadOnlyList<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetHolidayRuleSets()
     {
-        return Ok(ruleSetService.GetAllRuleSets());
+        return ruleSetService.GetAllRuleSets();
     }
 
     [HttpGet("ruleset/" + nameof(GetCurrent))]
-    public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetCurrent()
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO GetCurrent()
     {
-        return ruleSetService.GetCurrentRuleSet()!;
+        return ruleSetService.GetCurrentRuleSet();
     }
 
     [HttpGet("ruleset/" + nameof(GetHolidayRuleSetByDate))]
-    public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetHolidayRuleSetByDate(DateOnly date)
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO GetHolidayRuleSetByDate(DateOnly date)
     {
-        return ruleSetService.GetRulesForDate(date)!;
+        return ruleSetService.GetRulesForDate(date);
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost("ruleset/" + nameof(CreateHolidayRuleSet))]
-    public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> CreateHolidayRuleSet([FromBody] HolidayRuleSetDTOs.HolidayRuleSetRequestDTO dto)
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO CreateHolidayRuleSet([FromBody] HolidayRuleSetDTOs.HolidayRuleSetRequestDTO dto)
     {
         var username = User.Identity!.Name!;
         var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
@@ -40,13 +40,13 @@ public class HolidayRuleSetController(IHolidayRuleSetService ruleSetService) : C
 
     [Authorize(Roles = "Admin")]
     [HttpPost("ruleset/" + nameof(ToggleActive))]
-    public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> ToggleActive(Guid id)
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO ToggleActive(Guid id)
     {
         return ruleSetService.ToggleActive(id, User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
     }
 
     [HttpGet("ruleset/" + nameof(GetRulesById))]
-    public ActionResult<HolidayRuleSetDTOs.HolidayRuleSetResponseDTO> GetRulesById(Guid id)
+    public HolidayRuleSetDTOs.HolidayRuleSetResponseDTO GetRulesById(Guid id)
     {
         return ruleSetService.GetRulesById(id);
     }

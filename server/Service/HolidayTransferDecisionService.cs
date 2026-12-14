@@ -214,14 +214,14 @@ public class HolidayTransferDecisionService(HolidayDb db, IHolidayTransferServic
 
         if (existing != null)
         {
-            if (existing.Status != "open")
+            if (existing.Status != HolidayAccountStatus.Open)
                 throw new BadRequestException("The next holiday period is already closed and cannot receive the transfer");
 
             return existing;
         }
 
         template.Id = Guid.NewGuid();
-        template.Status = "open";
+        template.Status = HolidayAccountStatus.Open;
         template.CreatedAt = clock.GetUtcNow().UtcDateTime;
 
         db.Insert(template);

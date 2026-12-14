@@ -75,3 +75,8 @@ describe("HTTP status", () => {
         expect(httpStatus({})).toBeUndefined();
     });
 });
+
+test("shows the backend detail for bad requests", () => {
+    expect(errorMessage(createError(400, "Ferien kan ikke starte i fortiden")))
+        .toBe("Ferien kan ikke starte i fortiden");
+});

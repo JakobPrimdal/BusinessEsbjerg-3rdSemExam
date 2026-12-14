@@ -12,6 +12,11 @@ public class HolidayAccount
     public DateOnly UsageStart { get; set; }
     public DateOnly UsageEnd { get; set; }
     public DateOnly TransferDeadline { get; set; }
-    public string Status { get; set; } = "open";
+    public string Status { get; set; } = HolidayAccountStatus.Open;
     public DateTime CreatedAt { get; set; }
+}
+public static class HolidayAccountStatus
+{
+    public const string Open = "open";
+    public const string Closed = "closed";
 }

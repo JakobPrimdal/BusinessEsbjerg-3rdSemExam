@@ -216,8 +216,8 @@ public class HolidayRequestService(HolidayDb db,
         var schedules = SchedulesFor(userId);
 
         var closedDates = closedDayService.GetClosedDatesBetween(dto.StartDate, dto.EndDate);
-        var cost = CalculateCost(dto.StartDate, dto.EndDate, schedules);
-
+        var cost = CalculateCost(dto.StartDate, dto.EndDate, schedules, closedDates);
+        
         if (cost.Hours == 0)
             throw new BadRequestException(NoWorkingDaysError);
 

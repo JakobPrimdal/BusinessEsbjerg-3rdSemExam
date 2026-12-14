@@ -240,7 +240,7 @@ public class TestHolidayServiceWithDatabase : IDisposable
             Id = accountId, UserId = userId, HolidayType = HolidayService.Weeks1To5,
             EarningStart = new DateOnly(2026, 9, 1), EarningEnd = new DateOnly(2027, 8, 31),
             UsageStart = new DateOnly(2026, 9, 1), UsageEnd = new DateOnly(2027, 12, 31),
-            TransferDeadline = new DateOnly(2027, 12, 31), Status = "open", CreatedAt = DateTime.UtcNow
+            TransferDeadline = new DateOnly(2027, 12, 31), Status = HolidayAccountStatus.Open, CreatedAt = DateTime.UtcNow
         });
         _db.Insert(new HolidayTransaction
         {

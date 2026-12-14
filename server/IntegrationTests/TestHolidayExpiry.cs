@@ -1,4 +1,6 @@
-﻿namespace IntegrationTests;
+﻿using Infrastructure.Entities;
+
+namespace IntegrationTests;
 
 // Holiday that is not used before the end of its usage period expires (the monthly job)
 public class TestHolidayExpiry : IDisposable
@@ -23,12 +25,12 @@ public class TestHolidayExpiry : IDisposable
         foreach (var account in ended)
         {
             var lines = _test.Db.HolidayTransactions.Where(t => t.HolidayAccountId == account.Id).ToList();
-            Assert.Equal("closed", account.Status);
+            Assert.Equal(HolidayAccountStatus.Closed, account.Status);
             Assert.True(lines.Where(t => t.Hours > 0).Sum(t => t.Hours) > 0); // holiday was earned
             Assert.Equal(0m, lines.Sum(t => t.Hours));                        // and is now expired
         }
         // accounts that can still be used stay open
         Assert.All(_test.Db.HolidayAccounts.Where(a => a.UserId == anna && a.UsageEnd >= dayAfterEnd).ToList(),
-            a => Assert.Equal("open", a.Status));
+            a => Assert.Equal(HolidayAccountStatus.Open, a.Status));
     }
 }

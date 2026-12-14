@@ -9,13 +9,12 @@ using Service.Interfaces;
 
 namespace Service;
 
-public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog) : IHolidayService{
+public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogService activityLog) : IHolidayService {
     public const string EarnedType = "earned";     // + holiday earned in a month (the monthly job)
     private const string UsageType = "usage";       // - holiday taken: written when a request is approved
     private const string ReversalType = "reversal"; // + undoes a usage line (cancelled approved holiday, later)
     private const string ExpiredType = "expired";
     public const string AdjustmentType = "adjustment"; // work schedule changed: remaining days converted to the new daily hours
-    private const string ClosedStatus = "closed"; 
     public const string Weeks1To5 = "weeks_1_5";
     public const string Week6 = "week_6";
     public const int ExpiryWarningMonths = 3;
@@ -28,7 +27,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     
     private const int HourDecimals = 2;
     private const string EmployeeOnlyError = "Work hours can only be added to employee accounts"; 
-    
+    public const string NoRuleSetError = "Der findes intet aktivt regelsæt for perioden";
     public static decimal RoundHours(decimal hours)
         => Math.Round(hours, HourDecimals, MidpointRounding.AwayFromZero);
 
@@ -60,8 +59,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     {
         var month = FirstDayOfMonth(anyDayInMonth);
 
-        var ruleSet = FindRuleSet(month) ?? throw new InvalidOperationException($"No active holiday rule set exists for {month}.");
-
+        var ruleSet = FindRuleSet(month) ?? throw new BadRequestException(NoRuleSetError);
         var earning = CalculateMonth(userId, month, ruleSet);
 
         if (earning is null)
@@ -122,8 +120,8 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         // (week 6: the next 1 May; weeks 1-5: the next month)
         var earned = EarnedLots(request.UserId, request.HolidayType, request.StartDate.AddMonths(14));
 
-        var ruleSet = FindRuleSet(request.StartDate) ?? throw new InvalidOperationException("No active holiday rule set exists for " + request.StartDate + ".");
-
+        var ruleSet = FindRuleSet(request.StartDate) ?? throw new BadRequestException(NoRuleSetError);
+        
         var debtAccount = earned
           .Where(l => l.UsableFrom > request.StartDate)
           .OrderBy(l => l.UsableFrom)
@@ -374,7 +372,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
      public int ExpireUnusedHoliday(DateOnly today)
     {
         var endedAccounts = db.HolidayAccounts
-            .Where(a => a.Status == "open" && a.UsageEnd < today)
+            .Where(a => a.Status == HolidayAccountStatus.Open && a.UsageEnd < today)
             .ToList()
             .Where(a =>
             {
@@ -434,7 +432,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
 
             db.HolidayAccounts
                 .Where(a => a.Id == account.Id)
-                .Set(a => a.Status, ClosedStatus)
+                .Set(a => a.Status, HolidayAccountStatus.Closed)
                 .Update();
 
             transaction.Commit();
@@ -457,7 +455,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
     // Holiday "expires soon" when the account is open, still has hours and must be used within ExpiryWarningMonths.
     // Both the accountant's list and the employee's own balance use this rule, so they always agree.
     public static bool ExpiresSoon(string status, DateOnly usageEnd, decimal hoursLeft, DateOnly today)
-        => status == "open" && hoursLeft > 0 && usageEnd >= today && usageEnd <= today.AddMonths(ExpiryWarningMonths);
+        => status == HolidayAccountStatus.Open && hoursLeft > 0 && usageEnd >= today && usageEnd <= today.AddMonths(ExpiryWarningMonths);
 
     // Hours left on one account today. Adjustment lines dated in the future (a later schedule change) do not count yet.
     private static decimal HoursLeft(IEnumerable<HolidayTransaction> lines, DateOnly today)
@@ -471,7 +469,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         // Only fetch the accounts that can match, ExpiresSoon makes the final decision
         var accounts = (from a in db.HolidayAccounts
                 join u in db.Users on a.UserId equals u.UserId
-                where a.Status == "open" && a.UsageEnd >= today && a.UsageEnd <= warnUntil
+                where a.Status == HolidayAccountStatus.Open && a.UsageEnd >= today && a.UsageEnd <= warnUntil
                 select new { a.Id, a.Status, u.Username, a.HolidayType, a.UsageEnd })
             .ToList();
 
@@ -578,7 +576,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
         }).ToList();
 
         decimal Open(string type) =>
-            accountDtos.Where(a => a.HolidayType == type && a.Status == "open").Sum(a => a.BalanceHours);
+            accountDtos.Where(a => a.HolidayType == type && a.Status == HolidayAccountStatus.Open).Sum(a => a.BalanceHours);
 
         return new HolidayBalanceDTO(userId, Open(Weeks1To5), Open(Week6), accountDtos);
     }
@@ -701,7 +699,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
 
         var now = clock.GetUtcNow().UtcDateTime;
         var accounts = db.HolidayAccounts
-            .Where(a => a.UserId == newSchedule.UserId && a.Status == "open" && a.UsageEnd >= newSchedule.ValidFrom)
+            .Where(a => a.UserId == newSchedule.UserId && a.Status == HolidayAccountStatus.Open && a.UsageEnd >= newSchedule.ValidFrom)
             .ToList();
 
         foreach (var account in accounts)
@@ -1096,7 +1094,7 @@ public class HolidayService(HolidayDb db, TimeProvider clock, IActivityLogServic
             return existing;
 
         template.Id = Guid.NewGuid();
-        template.Status = "open";
+        template.Status = HolidayAccountStatus.Open;
         template.CreatedAt = clock.GetUtcNow().UtcDateTime;
 
         db.Insert(template);

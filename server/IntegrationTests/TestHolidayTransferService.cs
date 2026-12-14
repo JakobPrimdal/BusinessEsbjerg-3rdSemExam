@@ -175,7 +175,7 @@ public class TestHolidayTransferService : IDisposable
             UsageEnd = new DateOnly(2026, 12, 31),
 
             TransferDeadline = new DateOnly(2026, 12, 31),
-            Status = "open",
+            Status = HolidayAccountStatus.Open,
             CreatedAt = DateTime.UtcNow
         });
 

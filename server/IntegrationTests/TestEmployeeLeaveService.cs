@@ -43,7 +43,7 @@ public class TestEmployeeLeaveService : IDisposable
         Assert.Equal(HolidayRequestStatus.Cancelled, StatusOf(pending.Id));
         // the cancelled approved holiday is given back in the ledger
         Assert.Equal(0m, _test.Db.HolidayTransactions.Where(t => t.HolidayRequestId == after.Id).Select(t => t.Hours).ToList().Sum());
-        Assert.False(_test.Db.HolidayAccounts.Any(a => a.UserId == anna && a.Status == "open"));
+        Assert.False(_test.Db.HolidayAccounts.Any(a => a.UserId == anna && a.Status == HolidayAccountStatus.Open));
         Assert.False(_test.Db.Users.Single(u => u.UserId == anna).IsActive);
     }
 

@@ -45,8 +45,9 @@ public sealed class PendingRequestTestDatabase : IDisposable
         var clock = new FixedClock(Now);
         var activityLog = new ActivityLogService(Db, clock);
         Holiday = new HolidayService(Db, clock, activityLog);
-        Requests = new HolidayRequestService(Db, Holiday, new ClosedDayService(Db, activityLog), activityLog, clock);
-        Decisions = new HolidayDecisionService(Db, Holiday, Requests, clock, activityLog);
+        var closedDays = new ClosedDayService(Db, activityLog);
+        Requests = new HolidayRequestService(Db, Holiday, closedDays, activityLog, clock);
+        Decisions = new HolidayDecisionService(Db, Holiday, Requests, closedDays, clock, activityLog);
     }
 
     public void Dispose()

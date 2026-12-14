@@ -1,4 +1,5 @@
-﻿using Service;
+﻿using Infrastructure.Entities;
+using Service;
 
 namespace UnitTests;
 
@@ -16,7 +17,7 @@ public class TestHolidayExpiresSoon
     [InlineData(2026, 11, 14, false)] // already expired yesterday
     public void ExpiresSoon_DependsOnHowCloseTheLastDayIs(int year, int month, int day, bool expected)
     {
-        var result = HolidayService.ExpiresSoon("open", new DateOnly(year, month, day), 22.2m, Today);
+        var result = HolidayService.ExpiresSoon(HolidayAccountStatus.Open, new DateOnly(year, month, day), 22.2m, Today);
 
         Assert.Equal(expected, result);
     }
@@ -26,7 +27,7 @@ public class TestHolidayExpiresSoon
     [InlineData(-7.4)] // holiday taken in advance
     public void ExpiresSoon_NoHoursLeft_ReturnsFalse(decimal hoursLeft)
     {
-        var result = HolidayService.ExpiresSoon("open", new DateOnly(2026, 12, 31), hoursLeft, Today);
+        var result = HolidayService.ExpiresSoon(HolidayAccountStatus.Open, new DateOnly(2026, 12, 31), hoursLeft, Today);
 
         Assert.False(result);
     }
@@ -34,7 +35,7 @@ public class TestHolidayExpiresSoon
     [Fact]
     public void ExpiresSoon_ClosedAccount_ReturnsFalse()
     {
-        var result = HolidayService.ExpiresSoon("closed", new DateOnly(2026, 12, 31), 22.2m, Today);
+        var result = HolidayService.ExpiresSoon(HolidayAccountStatus.Closed, new DateOnly(2026, 12, 31), 22.2m, Today);
 
         Assert.False(result);
     }

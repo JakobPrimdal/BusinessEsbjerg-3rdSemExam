@@ -236,7 +236,7 @@ public class HolidayTransferService(HolidayDb db, TimeProvider clock, IActivityL
             throw new BadRequestException("Only the 5th and 6th weeks of holiday can be transferred");
         }
 
-        if (account.Status != "open")
+        if (account.Status != HolidayAccountStatus.Open)
             throw new BadRequestException("The holiday account is not open for transfers");
     }
     
