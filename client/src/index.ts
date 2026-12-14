@@ -10,16 +10,23 @@ const server = serve({
 
   routes: {
     // Forward /api/* to the backend (without the "/api" prefix)
-    "/api/*": (req) => {
+    "/api/*": async (req) => {
       const url = new URL(req.url);
       const headers = new Headers(req.headers);
       headers.delete("host"); // otherwise Fly.io routes the call straight back to the frontend
-      return fetch(BACKEND_URL + url.pathname.slice(4) + url.search, {
+      const res = await fetch(BACKEND_URL + url.pathname.slice(4) + url.search, {
         method: req.method,
         headers,
         body: req.body,
         redirect: "manual",
       });
+
+      // Bun has already decompressed the body, so these headers no longer match it
+      const responseHeaders = new Headers(res.headers);
+      responseHeaders.delete("content-encoding");
+      responseHeaders.delete("content-length");
+
+      return new Response(res.body, { status: res.status, headers: responseHeaders });
     },
     "/*": index,
   },
