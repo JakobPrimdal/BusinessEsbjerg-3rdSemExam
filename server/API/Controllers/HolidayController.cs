@@ -14,7 +14,8 @@ public class HolidayController(
     IHolidayService holidayService,
     IHolidayRequestService requestService,
     IHolidayDecisionService decisionService,
-    IHolidayCancellationService cancellationService) : ControllerBase
+    IHolidayCancellationService cancellationService,
+    IHolidayCalendarService calendarService) : ControllerBase
 {
 
     private const string Employee = nameof(UserRole.User);
@@ -68,6 +69,11 @@ public class HolidayController(
     public List<MyHolidayRequestDTO> GetMyRequests()
         => cancellationService.GetMyRequests(CurrentUserId());
 
+    [Authorize(Roles = Employee)]
+    [HttpGet("holiday/" + nameof(GetTeamCalendar))]
+    public List<HolidayCalendarEntryDTO> GetTeamCalendar([FromQuery] DateOnly from, [FromQuery] DateOnly to)
+        => calendarService.GetCalendar(CurrentUserId(), from, to);
+    
     [Authorize(Roles = Employee)]
     [HttpPost("holiday/" + nameof(CancelRequest) + "/{requestId:guid}")]
     public HolidayCancellationDTO CancelRequest(Guid requestId)

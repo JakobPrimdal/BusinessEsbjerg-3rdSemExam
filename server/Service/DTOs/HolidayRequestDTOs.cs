@@ -52,3 +52,10 @@ public record HolidayDecisionDTO(
     string DecidedBy,
     DateTime DecidedAt,
     string? DecisionReason);
+    
+public record HolidayCalendarEntryDTO(
+    string Username,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string Status,  
+    bool IsMine);
