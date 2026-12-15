@@ -1,0 +1,8 @@
+﻿using Service.DTOs;
+
+namespace Service.Interfaces;
+
+public interface IHolidayCalendarService
+{
+    public List<HolidayCalendarEntryDTO> GetCalendar(string userId, DateOnly from, DateOnly to);
+}

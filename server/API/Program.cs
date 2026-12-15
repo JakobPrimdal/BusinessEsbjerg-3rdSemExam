@@ -68,6 +68,7 @@ builder.Services.AddScoped<IHolidayDecisionService, HolidayDecisionService>();
 builder.Services.AddScoped<IHolidayCancellationService, HolidayCancellationService>();
 builder.Services.AddScoped<IEmployeeLeaveService, EmployeeLeaveService>();
 builder.Services.AddScoped<IHolidayRequestService, HolidayRequestService>();
+builder.Services.AddScoped<IHolidayCalendarService, HolidayCalendarService>(); 
 
 // Admin seeder
 builder.Services.AddScoped<AdminSeeder>();

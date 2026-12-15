@@ -255,6 +255,16 @@ export interface MyHolidayRequestDTO {
   cancelNeedsApproval?: boolean;
 }
 
+export interface HolidayCalendarEntryDTO {
+  username?: string;
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+  status?: string;
+  isMine?: boolean;
+}
+
 export interface HolidayCancellationDTO {
   /** @format guid */
   id?: string;
@@ -1302,6 +1312,32 @@ export class Api<
       this.request<MyHolidayRequestDTO[], any>({
         path: `/holiday/GetMyRequests`,
         method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holiday
+     * @name HolidayGetTeamCalendar
+     * @request GET:/holiday/GetTeamCalendar
+     * @secure
+     */
+    holidayGetTeamCalendar: (
+      query?: {
+        /** @format date */
+        from?: string;
+        /** @format date */
+        to?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayCalendarEntryDTO[], any>({
+        path: `/holiday/GetTeamCalendar`,
+        method: "GET",
+        query: query,
         secure: true,
         format: "json",
         ...params,
