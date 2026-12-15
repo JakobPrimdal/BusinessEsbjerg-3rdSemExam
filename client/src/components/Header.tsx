@@ -42,6 +42,9 @@ export function Header() {
                                 Anmodninger
                             </NavLink>
                         )}
+                        <NavLink to="/ferie/kalender" className={navClass}>
+                            Kalender
+                        </NavLink>
                         {isAccountant && (
                             <NavLink to="/ferie/annulleringer" className={navClass}>
                                 Annulleringer

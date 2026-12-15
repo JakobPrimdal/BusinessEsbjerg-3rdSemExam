@@ -23,6 +23,7 @@ import { TransferRequestPage } from "@/pages/TransferRequestPage";
 import { PendingTransferRequestsPage } from "@/pages/PendingTransferRequestsPage";
 import { EmployeeLeavePage } from "@/pages/EmployeeLeavePage";
 import { EmployeeBalancesPage } from "@/pages/EmployeeBalancesPage";
+import { CollegueCalendarPage } from "@/pages/CollegueCalendarPage";
 
 export function App() {
   return (
@@ -54,6 +55,14 @@ export function App() {
                     element={
                         <RequireRole role={UserRole.User}>
                             <MyRequestsPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path="/ferie/kalender"
+                    element={
+                        <RequireRole role={UserRole.User}>
+                            <CollegueCalendarPage />
                         </RequireRole>
                     }
                 />
