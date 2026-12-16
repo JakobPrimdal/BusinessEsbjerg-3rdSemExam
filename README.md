@@ -42,7 +42,7 @@ The project board is organized into seven columns, representing the workflow fro
 
 The progression is shown with the board's Insights chart . The purple line shows completed issues throughout the entirety of the project.
 
-<img width="1579" height="673" alt="Skærmbillede 2026-12-11 kl  10 18 44" src="https://github.com/user-attachments/assets/78c52e6a-41c5-487b-b4a8-27719075b7d2" />
+<img width="1699" height="718" alt="burn-up" src="https://github.com/user-attachments/assets/46bc2163-37c1-4991-97b3-a12cd8d2cbca" />
 
 
 ## Project Architecture
