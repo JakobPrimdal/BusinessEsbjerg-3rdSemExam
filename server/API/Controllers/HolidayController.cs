@@ -68,11 +68,12 @@ public class HolidayController(
     [HttpGet("holiday/" + nameof(GetMyRequests))]
     public List<MyHolidayRequestDTO> GetMyRequests()
         => cancellationService.GetMyRequests(CurrentUserId());
-
-    [Authorize(Roles = Employee)]
+    
+    [Authorize(Roles = Employee + "," + nameof(UserRole.Accountant))]
     [HttpGet("holiday/" + nameof(GetTeamCalendar))]
     public List<HolidayCalendarEntryDTO> GetTeamCalendar([FromQuery] DateOnly from, [FromQuery] DateOnly to)
-        => calendarService.GetCalendar(CurrentUserId(), from, to);
+        => calendarService.GetCalendar(CurrentUserId(), from, to,
+            showAllPending: User.IsInRole(nameof(UserRole.Accountant)));
     
     [Authorize(Roles = Employee)]
     [HttpPost("holiday/" + nameof(CancelRequest) + "/{requestId:guid}")]

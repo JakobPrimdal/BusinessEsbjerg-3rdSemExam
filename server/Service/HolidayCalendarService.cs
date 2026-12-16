@@ -12,7 +12,8 @@ public class HolidayCalendarService(HolidayDb db) : IHolidayCalendarService
     public const string RangeTooLongError = "Kalenderen kan højst vise 366 dage ad gangen";
     private const int MaxDays = 366;
 
-    public List<HolidayCalendarEntryDTO> GetCalendar(string userId, DateOnly from, DateOnly to)
+    public List<HolidayCalendarEntryDTO> GetCalendar(string userId, DateOnly from, DateOnly to,
+        bool showAllPending = false) 
     {
         if (to < from)
             throw new BadRequestException(InvalidRangeError);
@@ -28,7 +29,7 @@ public class HolidayCalendarService(HolidayDb db) : IHolidayCalendarService
                               // still approved until the accountant accepts the cancellation
                               || r.Status == HolidayRequestStatus.CancellationRequested
                               // colleagues never see pending requests, only your own
-                              || (r.Status == HolidayRequestStatus.Pending && r.UserId == userId))
+                              || (r.Status == HolidayRequestStatus.Pending && (showAllPending || r.UserId == userId)))
                     orderby r.StartDate, u.Username
                     select new { u.Username, r.UserId, r.StartDate, r.EndDate, r.Status })
             .ToList();
