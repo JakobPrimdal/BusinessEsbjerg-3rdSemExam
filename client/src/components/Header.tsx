@@ -42,6 +42,11 @@ export function Header() {
                                 Anmodninger
                             </NavLink>
                         )}
+                        {(isEmployee || isAccountant) && (
+                            <NavLink to="/ferie/kalender" className={navClass}>
+                                Kalender
+                            </NavLink>
+                        )}
                         {isAccountant && (
                             <NavLink to="/ferie/annulleringer" className={navClass}>
                                 Annulleringer
@@ -66,7 +71,7 @@ export function Header() {
                                 Udløber snart
                             </NavLink>
                         )}
-                        
+
                         {isAccountant && (
                             <NavLink to="/ferie/udloebet" className={navClass}>
                                 Udløbet ferie
@@ -79,7 +84,7 @@ export function Header() {
                         )}
                     </nav>
                 )}
-                
+
                 {isAdmin && (
                     <nav className="flex items-center gap-4 text-sm">
                         <NavLink to="/admin/brugere" className={navClass}>
